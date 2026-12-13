@@ -15,11 +15,12 @@ Beide Modi zeigen dieselben Geräte und Messwerte. Die Energie-Screenshots stamm
 | [![Dunkles Dashboard: Lichtkacheln im Google-Home- und klassischen Design mit Helligkeit in Prozent und Steckdosenwerten](docs/screenshots/dashboard-de-dark.jpg)](docs/screenshots/dashboard-de-dark.jpg) | [![Dasselbe Dashboard im hellen Modus](docs/screenshots/dashboard-de-light.jpg)](docs/screenshots/dashboard-de-light.jpg) |
 
 <details>
-<summary>Energie, Verlauf, Aktivität und Material-Studio-Einstellungen</summary>
+<summary>Energie, Entitätskurven, Verlauf, Aktivität und Einstellungen</summary>
 
 | Ansicht | Dunkler Modus | Heller Modus |
 | --- | --- | --- |
 | Energie | [![Energieverteilung, Summen, Leistungsprofil, Strom und Gas im dunklen Modus](docs/screenshots/energy-de-dark.jpg)](docs/screenshots/energy-de-dark.jpg) | [![Dieselben Energiediagramme im hellen Modus](docs/screenshots/energy-de-light.jpg)](docs/screenshots/energy-de-light.jpg) |
+| Leistung einer einzelnen Entität (Beispieldaten) | [![Leistungskurve mit grünem Minimum 58 W, gelbem Mittelwert 94 W und rotem Maximum 177 W](docs/screenshots/entity-power-de-dark.webp)](docs/screenshots/entity-power-de-dark.webp) | [![Dieselbe Leistungskurve mit farbigen Tooltip-Punkten im hellen Modus](docs/screenshots/entity-power-de-light.webp)](docs/screenshots/entity-power-de-light.webp) |
 | Verlauf | [![Temperaturverlauf im dunklen Modus](docs/screenshots/history-de-dark.jpg)](docs/screenshots/history-de-dark.jpg) | [![Derselbe Verlauf im hellen Modus](docs/screenshots/history-de-light.jpg)](docs/screenshots/history-de-light.jpg) |
 | Aktivität | [![Aktivitätsliste im dunklen Modus](docs/screenshots/activity-de-dark.jpg)](docs/screenshots/activity-de-dark.jpg) | [![Dieselbe Liste im hellen Modus](docs/screenshots/activity-de-light.jpg)](docs/screenshots/activity-de-light.jpg) |
 | Einstellungen im Überblick | <a href="docs/screenshots/settings-de-dark.webp"><img src="docs/screenshots/settings-de-dark.webp" alt="Material-Studio-Einstellungen im dunklen Modus" width="290"></a> | <a href="docs/screenshots/settings-de-light.webp"><img src="docs/screenshots/settings-de-light.webp" alt="Dieselbe Einstellungsübersicht im hellen Modus" width="290"></a> |

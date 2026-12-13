@@ -15,11 +15,12 @@ Both modes show the same devices and readings. The Energy screenshots are croppe
 | [![Dashboard in dark mode: Google Home and Classic light tiles, brightness percentages and outlet readings](docs/screenshots/dashboard-en-dark.jpg)](docs/screenshots/dashboard-en-dark.jpg) | [![Same dashboard in light mode](docs/screenshots/dashboard-en-light.jpg)](docs/screenshots/dashboard-en-light.jpg) |
 
 <details>
-<summary>Energy, History, Activity and Material Studio settings</summary>
+<summary>Energy, entity charts, History, Activity and settings</summary>
 
 | View | Dark mode | Light mode |
 | --- | --- | --- |
 | Energy | [![Energy distribution, totals, power profile, electricity and gas in dark mode](docs/screenshots/energy-en-dark.jpg)](docs/screenshots/energy-en-dark.jpg) | [![Same energy charts in light mode](docs/screenshots/energy-en-light.jpg)](docs/screenshots/energy-en-light.jpg) |
+| Single-entity power chart (sample data) | [![Power chart with a green minimum of 58 W, yellow average of 94 W, and red maximum of 177 W](docs/screenshots/entity-power-en-dark.webp)](docs/screenshots/entity-power-en-dark.webp) | [![Same power chart with colored tooltip markers in light mode](docs/screenshots/entity-power-en-light.webp)](docs/screenshots/entity-power-en-light.webp) |
 | History | [![Temperature history in dark mode](docs/screenshots/history-en-dark.jpg)](docs/screenshots/history-en-dark.jpg) | [![Same history in light mode](docs/screenshots/history-en-light.jpg)](docs/screenshots/history-en-light.jpg) |
 | Activity | [![Activity timeline in dark mode](docs/screenshots/activity-en-dark.jpg)](docs/screenshots/activity-en-dark.jpg) | [![Same timeline in light mode](docs/screenshots/activity-en-light.jpg)](docs/screenshots/activity-en-light.jpg) |
 | Settings overview | <a href="docs/screenshots/settings-en-dark.webp"><img src="docs/screenshots/settings-en-dark.webp" alt="Material Studio settings overview in dark mode" width="290"></a> | <a href="docs/screenshots/settings-en-light.webp"><img src="docs/screenshots/settings-en-light.webp" alt="The same settings overview in light mode" width="290"></a> |
