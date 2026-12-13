@@ -1,0 +1,12 @@
+{
+  "domain": "material_you_design",
+  "name": "Material Studio",
+  "codeowners": ["@Benni1123"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/Benni1123/home-assistant-material-studio",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Benni1123/home-assistant-material-studio/issues",
+  "version": "0.1.1"
+}

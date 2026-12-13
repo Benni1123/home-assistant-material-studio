@@ -1,0 +1,459 @@
+import { language, translate } from "./i18n.js";
+
+const text = (name, label) => ({ name, label, selector: { text: {} } });
+const icon = { name: "icon", label: "Symbol", selector: { icon: {} } };
+const boolean = (name, label) => ({ name, label, selector: { boolean: {} } });
+const entity = (name, label, domain) => ({
+  name, label, selector: { entity: { filter: [{ domain }] } },
+});
+
+class DashboardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        :host { display: block; }
+        #editor, .body { display: grid; gap: 12px; }
+        details { border: 1px solid var(--divider-color); border-radius: 12px; min-width: 0; }
+        summary { padding: 12px; cursor: pointer; font-weight: 600; }
+        .body { padding: 0 10px 10px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        button, select {
+          font: inherit; color: var(--primary-text-color);
+          background: var(--secondary-background-color); border: 1px solid var(--divider-color);
+          border-radius: 10px; padding: 7px 10px;
+        }
+        button { cursor: pointer; }
+        button:disabled { opacity: .45; cursor: default; }
+        p { margin: 0; color: var(--secondary-text-color); }
+        .color-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .color-row label { display: flex; align-items: center; gap: 8px; }
+        .color-row input { inline-size: 44px; block-size: 36px; cursor: pointer; }
+      </style><div id="editor"></div>`;
+    this.root = this.shadowRoot.querySelector("#editor");
+    this.expanded = new WeakSet();
+  }
+
+  set hass(value) {
+    const redraw = !this._hass || language(this._hass) !== language(value);
+    this._hass = value;
+    if (redraw && this.config) {
+      this.render();
+      return;
+    }
+    for (const control of this.root.querySelectorAll("ha-form, hui-stack-card-editor")) {
+      control.hass = value;
+    }
+  }
+
+  t(message, values) {
+    return translate(this._hass, message, values);
+  }
+
+  setConfig(config) {
+    if (JSON.stringify(this.config) === JSON.stringify(config)) return;
+    this.config = structuredClone(config);
+    this.render();
+  }
+
+  commit(redraw = false) {
+    if (redraw) this.render();
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      detail: { config: structuredClone(this.config) }, bubbles: true, composed: true,
+    }));
+  }
+
+  form(schema, data, onChange) {
+    const form = document.createElement("ha-form");
+    form.hass = this._hass;
+    form.schema = schema;
+    form.computeLabel = field => this.t(field.label);
+    let previous = Object.fromEntries(schema.map(({ name }) => [name, data[name]]));
+    form.data = previous;
+    form.addEventListener("value-changed", event => {
+      event.stopPropagation();
+      const value = event.detail.value;
+      // HA updates form.data before emitting the event.
+      if (schema.every(({ name }) => previous[name] === value[name])) return;
+      previous = value;
+      form.data = value;
+      onChange(value);
+    });
+    return form;
+  }
+
+  fill(target, schema, value) {
+    for (const { name } of schema) {
+      if (value[name] === undefined || value[name] === "") delete target[name];
+      else target[name] = value[name];
+    }
+  }
+
+  button(label, action, disabled = false, hint = label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = this.t(label);
+    button.title = this.t(hint);
+    button.setAttribute("aria-label", this.t(hint));
+    button.disabled = disabled;
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  order(list, item, label, remove = () => {}) {
+    const toolbar = document.createElement("div");
+    toolbar.className = "actions";
+    const index = list.indexOf(item);
+    const move = direction => {
+      list.splice(index, 1);
+      list.splice(index + direction, 0, item);
+      this.commit(true);
+    };
+    const values = { item: this.t(label) };
+    toolbar.append(
+      this.button("↑", () => move(-1), index === 0, this.t("{item} nach oben", values)),
+      this.button("↓", () => move(1), index === list.length - 1, this.t("{item} nach unten", values)),
+      this.button("Entfernen", () => {
+        list.splice(index, 1);
+        remove();
+        this.commit(true);
+      }, false, this.t("{item} entfernen", values)),
+    );
+    return toolbar;
+  }
+
+  fold(item, label) {
+    const details = document.createElement("details");
+    details.open = this.expanded.has(item);
+    const summary = document.createElement("summary");
+    summary.textContent = label;
+    const body = document.createElement("div");
+    body.className = "body";
+    details.append(summary, body);
+    details.addEventListener("toggle", () => {
+      if (details.open) this.expanded.add(item);
+      else this.expanded.delete(item);
+    });
+    return { details, summary, body };
+  }
+}
+
+class OutletBoardEditor extends DashboardEditor {
+  render() {
+    const groups = this.config.groups;
+    const overview = this.fold(this.config, this.t("Übersicht und Beschriftungen"));
+    const summaryFields = [
+      boolean("show_overview", "Übersicht anzeigen"),
+      boolean("show_title", "Überschrift anzeigen"),
+      text("title", "Überschrift (Standard: Steckdosen)"),
+      boolean("show_title_icon", "Symbol neben der Überschrift anzeigen"),
+      { ...icon, name: "title_icon", label: "Symbol der Übersicht" },
+      entity("power", "Übersicht · aktuelle Gesamtleistung", "sensor"),
+      text("power_label", "Beschriftung der Gesamtleistung"),
+      entity("energy", "Übersicht · Verbrauch heute", "sensor"),
+      text("energy_label", "Beschriftung des Gesamtverbrauchs"),
+    ];
+    overview.body.append(this.form(summaryFields, {
+      ...this.config, show_overview: this.config.show_overview !== false,
+      show_title: this.config.show_title !== false, show_title_icon: this.config.show_title_icon !== false,
+    }, value => {
+      this.fill(this.config, summaryFields, value);
+      this.commit();
+    }));
+    this.root.replaceChildren(overview.details);
+    for (const [role, label] of [
+      ["general", "Normale Steckdosen"], ["parent", "Übergeordnete Steckdosen"], ["child", "Angeschlossene Geräte"],
+    ]) {
+      const panel = this.fold(this.colorPanels[role], this.t("Farben · {group}", { group: this.t(label) }));
+      panel.body.append(this.colorFields(this.config.colors?.[role], (state, color) => {
+        this.setColor(this.config, role, state, color);
+      }, "Theme-Standard"));
+      this.root.append(panel.details);
+    }
+    for (const group of groups) {
+      group.outlets ??= [];
+      const panel = this.fold(group, group.name || this.t("Neuer Bereich"));
+      const groupFields = [
+        text("name", "Bereichsname"), boolean("show_title", "Bereichsüberschrift anzeigen"),
+        icon, boolean("show_icon", "Bereichssymbol anzeigen"),
+        boolean("show_children_title", "Überschrift für angeschlossene Geräte anzeigen"),
+        text("children_title", "Überschrift für angeschlossene Geräte"),
+      ];
+      const parentFields = [{
+        name: "parent", label: "Übergeordnete Steckdose (optional)",
+        selector: { select: { mode: "dropdown", options: [
+          { value: "", label: this.t("Keine") },
+          ...group.outlets.filter(item => item.entity).map(item => ({
+            value: item.entity, label: item.name || item.entity,
+          })),
+        ] } },
+      }];
+      panel.body.append(
+        this.form(groupFields, {
+          ...group, show_title: group.show_title !== false, show_icon: group.show_icon !== false,
+          show_children_title: group.show_children_title !== false,
+        }, value => {
+          this.fill(group, groupFields, value);
+          panel.summary.textContent = group.name || this.t("Neuer Bereich");
+          this.commit();
+        }),
+        this.form(parentFields, { parent: group.parent || "" }, value => {
+          this.fill(group, parentFields, value);
+          this.commit();
+        }),
+        this.order(groups, group, "Bereich"),
+      );
+      for (const item of group.outlets) panel.body.append(this.outletPanel(group, item));
+      panel.body.append(this.button("+ Steckdose", () => {
+        const item = {};
+        group.outlets.push(item);
+        this.expanded.add(group);
+        this.expanded.add(item);
+        this.commit(true);
+      }));
+      this.root.append(panel.details);
+    }
+    this.root.append(this.button("+ Bereich", () => {
+      const group = { outlets: [] };
+      groups.push(group);
+      this.expanded.add(group);
+      this.commit(true);
+    }));
+  }
+
+  outletPanel(group, item) {
+    const label = () => item.name || item.entity || this.t("Neue Steckdose");
+    const panel = this.fold(item, label());
+    const fields = [
+      entity("entity", "Steckdose", ["switch", "input_boolean"]), text("name", "Anzeigename"), icon,
+      boolean("show_icon", "Gerätesymbol anzeigen"),
+      boolean("show_state", "An/Aus-Text anzeigen"),
+      entity("power", "Leistungssensor (optional)", "sensor"),
+      text("power_label", "Beschriftung der Leistung"),
+      entity("energy", "Tagesverbrauchssensor (optional)", "sensor"),
+      text("energy_label", "Beschriftung des Verbrauchs"),
+      boolean("confirm_switch", "Ein- und Ausschalten bestätigen"),
+    ];
+    const clearParent = () => {
+      if (group.parent === item.entity) delete group.parent;
+    };
+    const toolbar = this.order(group.outlets, item, "Steckdose", clearParent);
+    if (this.config.groups.length > 1) {
+      const move = document.createElement("select");
+      move.setAttribute("aria-label", this.t("Steckdose in einen anderen Bereich verschieben"));
+      move.add(new Option(this.t("Verschieben nach …"), ""));
+      this.config.groups.forEach((destination, index) => {
+        if (destination !== group) move.add(new Option(destination.name || this.t("Neuer Bereich"), String(index)));
+      });
+      move.addEventListener("change", () => {
+        if (move.value === "") return;
+        const destination = this.config.groups[Number(move.value)];
+        clearParent();
+        group.outlets.splice(group.outlets.indexOf(item), 1);
+        destination.outlets.push(item);
+        this.expanded.add(destination);
+        this.commit(true);
+      });
+      toolbar.append(move);
+    }
+    panel.body.append(this.form(fields, {
+      ...item, confirm_switch: item.confirm_switch !== false,
+      show_icon: item.show_icon !== false, show_state: item.show_state !== false,
+    }, value => {
+      const previousEntity = item.entity;
+      this.fill(item, fields, value);
+      if (previousEntity && group.parent === previousEntity) group.parent = item.entity;
+      panel.summary.textContent = label();
+      this.commit(previousEntity !== item.entity);
+    }), this.colorFields(item.colors, (state, color) => {
+      this.setColor(item, null, state, color);
+    }, "Standard der Geräteart"), toolbar);
+    return panel.details;
+  }
+
+  colorPanels = { general: {}, parent: {}, child: {} };
+
+  colorFields(colors, change, fallback) {
+    const fields = document.createElement("div");
+    fields.className = "body";
+    for (const [state, name] of [["on", "Farbe bei An"], ["off", "Farbe bei Aus"]]) {
+      const row = document.createElement("div");
+      row.className = "color-row";
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "color";
+      const value = document.createElement("span");
+      const reset = this.button("Zurücksetzen", () => {
+        render();
+        change(state, null);
+      }, false, this.t("{name} zurücksetzen", { name: this.t(name) }));
+      const render = color => {
+        const custom = /^#[0-9a-f]{6}$/i.test(color ?? "");
+        input.value = custom ? color : (state === "on" ? "#256ba2" : "#b72e35");
+        value.textContent = custom ? input.value.toUpperCase() : this.t(fallback);
+        reset.disabled = !custom;
+      };
+      render(colors?.[state]);
+      input.addEventListener("change", () => {
+        render(input.value);
+        change(state, input.value);
+      });
+      label.append(this.t(name), input);
+      row.append(label, value, reset);
+      fields.append(row);
+    }
+    return fields;
+  }
+
+  setColor(target, role, state, color) {
+    target.colors ??= {};
+    const colors = role ? (target.colors[role] ??= {}) : target.colors;
+    if (color) colors[state] = color;
+    else delete colors[state];
+    if (role && !Object.keys(colors).length) delete target.colors[role];
+    if (!Object.keys(target.colors).length) delete target.colors;
+    this.commit();
+  }
+}
+
+class LightGridEditor extends DashboardEditor {
+  render() {
+    const dynamic = Boolean(this.config.list_entity) && !Array.isArray(this.config.entities);
+    const source = [entity("list_entity", "Automatische Geräteliste (optional)", "sensor")];
+    const design = [{
+      name: "design",
+      label: "Design",
+      selector: { select: { options: [
+        { value: "classic", label: this.t("Klassisch") },
+        { value: "google-home", label: "Google Home" },
+      ] } },
+    }];
+    if (this.config.design === "google-home") design.push({
+      name: "brightness_fill",
+      label: "Farbe des Helligkeitsreglers",
+      selector: { select: { options: [
+        { value: "white", label: this.t("Warmweiß (Google Home)") },
+        { value: "light", label: this.t("Lichtfarbe") },
+      ] } },
+    });
+    this.root.replaceChildren(this.form(design, {
+      design: this.config.design ?? "classic",
+      brightness_fill: this.config.brightness_fill ?? "light",
+    }, value => {
+      const designChanged = value.design !== (this.config.design ?? "classic");
+      if (value.design === "google-home") this.config.design = value.design;
+      else delete this.config.design;
+      if (value.brightness_fill === "white") this.config.brightness_fill = "white";
+      else if (!designChanged) delete this.config.brightness_fill;
+      this.commit(designChanged);
+    }), this.form(source, this.config, value => {
+      this.fill(this.config, source, value);
+      if (value.list_entity) delete this.config.entities;
+      else this.config.entities ??= [];
+      this.commit(true);
+    }));
+    const items = dynamic ? [] : this.config.entities;
+    if (dynamic) {
+      const list = this._hass?.states[this.config.list_entity]?.attributes.geraete || {};
+      const names = this.config.names || {};
+      const icons = this.config.icons || {};
+      for (const id of new Set([...Object.keys(list), ...Object.keys(names), ...Object.keys(icons)])) {
+        items.push({ entity: id, name: names[id], icon: icons[id] });
+      }
+      const help = document.createElement("p");
+      help.textContent = this.t("Die Geräteliste legt fest, welche Geräte angezeigt werden. Hier kannst du deren Namen und Symbole ändern.");
+      this.root.append(help);
+    }
+    for (const item of items) {
+      const label = () => item.name || item.entity || this.t("Neues Gerät");
+      const panel = this.fold(item, label());
+      const fields = [text("name", "Anzeigename"), icon];
+      if (!dynamic) fields.unshift(entity("entity", "Lampe oder Schalter", ["light", "switch"]));
+      panel.body.append(this.form(fields, item, value => {
+        this.fill(item, fields, value);
+        if (dynamic) {
+          for (const [field, map] of [["name", "names"], ["icon", "icons"]]) {
+            this.config[map] ??= {};
+            if (item[field]) this.config[map][item.entity] = item[field];
+            else delete this.config[map][item.entity];
+          }
+        }
+        panel.summary.textContent = label();
+        this.commit();
+      }));
+      if (!dynamic) panel.body.append(this.order(items, item, "Gerät"));
+      this.root.append(panel.details);
+    }
+    if (!dynamic) this.root.append(this.button("+ Gerät", () => {
+      const item = {};
+      items.push(item);
+      this.expanded.add(item);
+      this.commit(true);
+    }));
+  }
+}
+
+class AccordionEditor extends DashboardEditor {
+  render() {
+    const groups = this.config.groups;
+    this.root.replaceChildren();
+    for (const group of groups) {
+      const panel = this.fold(group, group.title || this.t("Neuer Klappbereich"));
+      const fields = [icon];
+      panel.body.append(this.form(fields, group, value => {
+        this.fill(group, fields, value);
+        this.commit();
+      }), this.order(groups, group, "Klappbereich"));
+      const openEditor = () => {
+        if (!panel.details.open || panel.body.querySelector("hui-stack-card-editor")) return;
+        const stack = document.createElement("hui-stack-card-editor");
+        stack.hass = this._hass;
+        stack.lovelace = this.lovelace;
+        stack.setConfig({ type: "vertical-stack", title: group.title, cards: group.cards });
+        stack.addEventListener("config-changed", event => {
+          event.stopPropagation();
+          const { title, cards } = event.detail.config;
+          group.title = title || "";
+          group.cards = cards;
+          panel.summary.textContent = group.title || this.t("Neuer Klappbereich");
+          this.commit();
+        });
+        panel.body.append(stack);
+      };
+      panel.details.addEventListener("toggle", openEditor);
+      openEditor();
+      this.root.append(panel.details);
+    }
+    this.root.append(this.button("+ Klappbereich", () => {
+      const group = { title: "", cards: [] };
+      groups.push(group);
+      this.expanded.add(group);
+      this.commit(true);
+    }));
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  set lovelace(value) {
+    this._lovelace = value;
+    for (const stack of this.root.querySelectorAll("hui-stack-card-editor")) stack.lovelace = value;
+  }
+}
+
+export async function createDashboardEditor(kind) {
+  const helpers = await window.loadCardHelpers();
+  const nativeType = kind === "accordion" ? "vertical-stack" : "tile";
+  helpers.createCardElement(nativeType === "tile" ? { type: "tile", entity: "sensor.example" } : { type: nativeType, cards: [] });
+  const native = await customElements.whenDefined(`hui-${nativeType}-card`);
+  if (!customElements.get("ha-form") || kind === "accordion" && !customElements.get("hui-stack-card-editor")) {
+    await native.getConfigElement?.();
+    await native.getConfigEditor?.();
+  }
+  const editors = { outlets: OutletBoardEditor, lights: LightGridEditor, accordion: AccordionEditor };
+  const tag = `material-you-${kind}-editor`;
+  if (!customElements.get(tag)) customElements.define(tag, editors[kind]);
+  return document.createElement(tag);
+}
+

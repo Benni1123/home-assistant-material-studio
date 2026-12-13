@@ -1,0 +1,7 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Material Studio is already set up."
+    }
+  }
+}
