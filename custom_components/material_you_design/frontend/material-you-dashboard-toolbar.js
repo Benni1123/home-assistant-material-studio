@@ -72,7 +72,7 @@ headerStyle.replaceSync(`
   :host([data-material-you-toolbar-badges]) > hui-view-badges {
     position: absolute;
     z-index: 3;
-    inset-block-start: var(--safe-area-inset-top, 0px);
+    inset-block-start: calc(var(--safe-area-inset-top, 0px) + var(--studio-swipe-badge-offset, 0px));
     inset-inline-start: calc(52px + var(--safe-area-inset-left, 0px));
     inset-inline-end: calc(52px + var(--safe-area-inset-right, 0px));
     min-height: var(--header-height, 64px);
@@ -100,6 +100,11 @@ headerStyle.replaceSync(`
     --badges-aligmnent: center;
   }
 
+  :host([data-studio-original-badge-spacing]) .container:not(.edit-mode) .layout.has-badges .badges,
+  :host([data-studio-original-badge-spacing]) > hui-view-badges {
+    padding-block-start: 12px;
+  }
+
 `);
 
 const dockAttribute = "data-material-you-toolbar-badges";
@@ -123,12 +128,20 @@ function measureHeader(header) {
   const selector = header.localName === "hui-masonry-view"
     ? "hui-view-badges" : ".layout.has-badges:not(.has-heading) .badges";
   const badges = header.shadowRoot?.querySelector(selector) ?? undefined;
-  if (observedBadges.get(header) === badges) return;
-  stopMeasuring(header);
-  header.style.removeProperty("--material-you-badge-height");
-  if (badges) {
+  if (observedBadges.get(header) !== badges) {
+    stopMeasuring(header);
+    if (!badges) {
+      header.style.removeProperty("--material-you-badge-height");
+      return;
+    }
     observedBadges.set(header, badges);
     badgeSizes.observe(badges, { box: "border-box" });
+  }
+  if (badges) {
+    const height = `${badges.offsetHeight}px`;
+    if (header.style.getPropertyValue("--material-you-badge-height") !== height) {
+      header.style.setProperty("--material-you-badge-height", height);
+    }
   }
 }
 
@@ -163,6 +176,8 @@ function styleHeader(header, root) {
     }
   }
   header.toggleAttribute(dockAttribute, !!root && dockBadges(root));
+  header.toggleAttribute("data-studio-original-badge-spacing",
+    !!root && usesCompactToolbar(root) && document.documentElement.hasAttribute("data-material-design-original"));
   applyStyle(header.shadowRoot, headerStyle);
   measureHeader(header);
 }

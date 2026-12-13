@@ -1,5 +1,5 @@
 const styleId = "material-you-design-palette";
-const paletteVersion = "27";
+const paletteVersion = "31";
 const root = document.documentElement;
 const accent = "--material-you-vivid-accent";
 const accentInk = "--material-you-vivid-accent-ink";
@@ -32,9 +32,33 @@ const neutralSurfaces = `
 `;
 
 const palette = `
-  :root[data-studio-dark-mode][data-material-you-dark-surfaces] {
+  :root[data-studio-dark-mode]:is([data-material-you-dark-surfaces], [data-studio-native-dark]) {
     --studio-climate-track: var(--studio-dark-track);
     --studio-climate-track-opacity: 1;
+    --studio-control-surface: var(--studio-dark-control, #14151e);
+  }
+
+  :root[data-studio-native-dark] {
+    background-color: var(--studio-dark-page, #000) !important;
+  }
+  :root[data-studio-native-dark],
+  :root[data-studio-native-dark] home-assistant {
+    --primary-background-color: var(--studio-dark-page, #000) !important;
+    --secondary-background-color: var(--studio-dark-card, #0a0b11) !important;
+    --clear-background-color: var(--studio-dark-page, #000) !important;
+    --lovelace-background: var(--studio-dark-page, #000) !important;
+    --app-header-background-color: var(--studio-dark-page, #000) !important;
+    --sidebar-background-color: var(--studio-dark-card, #0a0b11) !important;
+    --card-background-color: var(--studio-dark-card, #0a0b11) !important;
+    --ha-card-background: var(--studio-dark-card, #0a0b11) !important;
+    --ha-color-surface-default: var(--studio-dark-page, #000) !important;
+    --ha-color-surface-lower: var(--studio-dark-page, #000) !important;
+    --ha-color-surface-low: var(--studio-dark-card, #0a0b11) !important;
+    --ha-dialog-surface-background: var(--studio-dark-overlay, #14151e) !important;
+    --mdc-theme-surface: var(--studio-dark-overlay, #14151e) !important;
+    --wa-color-surface-default: var(--studio-dark-card, #0a0b11) !important;
+    --wa-color-surface-raised: var(--studio-dark-overlay, #14151e) !important;
+    --ha-color-form-background: var(--studio-control-surface) !important;
   }
 
   :root[data-material-you-dark-surfaces],
@@ -185,7 +209,7 @@ function installPalette(homeAssistant) {
     if (!style.isConnected) document.head.append(style);
     // Keep the last palette while Home Assistant reconnects or restores its frontend settings.
     const preference = hass?.selectedTheme?.theme;
-    const theme = preference && preference !== "default" ? preference : hass?.themes?.theme;
+    const theme = preference || hass?.themes?.theme;
     if (!theme) return;
     // Theme surfaces are independent of accent helpers and of the websocket reconnect.
     if (theme === "Material You" || hass.connected !== false) {
@@ -193,6 +217,8 @@ function installPalette(homeAssistant) {
     }
     if (typeof hass.themes?.darkMode === "boolean") {
       root.toggleAttribute("data-studio-dark-mode", hass.themes.darkMode);
+      root.toggleAttribute("data-studio-native-dark", theme === "default" && hass.themes.darkMode
+        && root.hasAttribute("data-material-design-nativeDark"));
     }
     if (!hass.states || hass.connected === false) return;
     const scopes = scopesFor(hass);

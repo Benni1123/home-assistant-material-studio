@@ -1,3 +1,5 @@
+import { colorTemperatureCurve, curveColorAt, supportsCurve } from "./temperature-curve.js?v=4";
+
 const marker = "data-material-you-entity-info";
 const dialogStyle = new CSSStyleSheet();
 dialogStyle.replaceSync(`
@@ -48,28 +50,19 @@ dialogStyle.replaceSync(`
     --icon-primary-color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
   }
 
-  :host([${marker}]) ha-icon-button[slot="headerNavigationIcon"],
-  :host([${marker}]) ha-dropdown[slot="headerActionItems"] > ha-icon-button {
+  :host([${marker}]) ha-icon-button[slot="headerNavigationIcon"] {
     position: relative;
     isolation: isolate;
   }
 
-  :host([${marker}]) ha-icon-button[slot="headerNavigationIcon"]::before,
-  :host([${marker}]) ha-dropdown[slot="headerActionItems"] > ha-icon-button::before {
+  :host([${marker}]) ha-icon-button[slot="headerNavigationIcon"]::before {
     content: "";
     position: absolute;
     inset: 5px;
     z-index: -1;
     border-radius: var(--md-sys-shape-corner-full, 999px);
     pointer-events: none;
-  }
-
-  :host([${marker}]) ha-icon-button[slot="headerNavigationIcon"]::before {
     background: var(--md-sys-color-secondary-container, var(--secondary-background-color));
-  }
-
-  :host([${marker}]) ha-dropdown[slot="headerActionItems"] > ha-icon-button::before {
-    background: var(--entity-info-raised);
   }
 
   :host([${marker}]) ha-dropdown[slot="headerActionItems"]::part(menu) {
@@ -213,6 +206,11 @@ const legacyStateStyle = sheet(`
 `);
 
 const historyStyle = sheet(`
+  :host([${marker}][data-entity-chart-tint]) {
+    background-image: var(--studio-background-gradient, linear-gradient(155deg,
+      color-mix(in srgb, var(--entity-chart-tint) 14%, var(--md-sys-color-surface-container, var(--entity-info-panel))) 0%,
+      var(--md-sys-color-surface-container-low, var(--entity-info-panel)) 66%)) !important;
+  }
   ${scope} .header {
     gap: 12px;
     padding-inline: var(--entity-history-inset, 16px);
@@ -750,6 +748,83 @@ for (const tag of ["statistics-chart", "state-history-chart-line"]) {
     };
   });
 }
+
+customElements.whenDefined("ha-chart-base").then(Chart => {
+  const setOptions = Chart.prototype._setChartOptions;
+  const createOptions = Chart.prototype._createOptions;
+  if (typeof setOptions !== "function") return;
+  function styleOptions(chart, options, initial = false) {
+    const parent = chart.getRootNode().host;
+    const dialog = entityDialogFor(chart);
+    if (!["statistics-chart", "state-history-chart-line"].includes(parent?.localName)
+        || !materialTheme(dialog)) return options;
+    let panel = parent;
+    while (panel && panel.localName !== "ha-more-info-history") {
+      panel = panel.parentElement ?? panel.getRootNode().host;
+    }
+    if (!panel) return options;
+    const series = options.series ?? (initial ? chart._getSeries?.() : undefined);
+    if (!series) return options;
+    const color = series.find(series =>
+      series.type === "line" && series.data?.length && !series.stack && CSS.supports("color", series.color)
+    )?.color;
+    if (color) {
+      panel.style.setProperty("--entity-chart-tint", color);
+      panel.setAttribute("data-entity-chart-tint", "");
+    }
+    const raw = document.documentElement.dataset.materialDesignCurveSettings;
+    const axes = chart.options?.yAxis;
+    const yAxis = Array.isArray(axes) ? axes[0] : axes;
+    const unit = (parent.unit ?? yAxis?.name)?.replace(/[\u2066-\u2069]/g, "").trim();
+    if (!raw) return options;
+    const { temperature, entities } = JSON.parse(raw);
+    const id = dialog.entityId ?? dialog._entityId;
+    const state = dialog.hass?.states?.[id];
+    const configuredRule = Object.hasOwn(entities ?? {}, id) ? entities[id] : undefined;
+    const rule = supportsCurve(state) && state.attributes.unit_of_measurement?.trim() === unit
+      && (!configuredRule?.unit || configuredRule.unit === state.attributes.unit_of_measurement)
+      ? configuredRule : undefined;
+    if (options.visualMap) return options;
+    const { visualMap } = colorTemperatureCurve({ ...options, series }, unit, temperature, rule);
+    if (!visualMap) return options;
+    const colorTooltip = tooltip => {
+      if (typeof tooltip?.formatter !== "function") return tooltip;
+      const { formatter } = tooltip;
+      const statistics = new Set(visualMap.seriesIndex.map(index => series[index].id?.replace(/-mean$/, "")));
+      return {
+        ...tooltip,
+        formatter(params, ...args) {
+          if (!Array.isArray(params)) return formatter.call(this, params, ...args);
+          const colored = params.map(param => {
+            const values = param.value;
+            const sibling = typeof param.seriesId === "string" && /-(min|max)$/.test(param.seriesId)
+              && statistics.has(param.seriesId.replace(/-(min|max)$/, ""));
+            if (!visualMap.seriesIndex.includes(param.seriesIndex) && !sibling) return param;
+            // HA plots the maximum as part of a stacked band; the third slot stores the actual maximum.
+            const color = curveColorAt(visualMap, values?.[2] ?? values?.[1]);
+            return color ? { ...param, color } : param;
+          });
+          return formatter.call(this, colored, ...args);
+        },
+      };
+    };
+    return {
+      ...options,
+      visualMap,
+      ...(options.tooltip && {
+        tooltip: Array.isArray(options.tooltip) ? options.tooltip.map(colorTooltip) : colorTooltip(options.tooltip),
+      }),
+    };
+  }
+  if (typeof createOptions === "function") {
+    Chart.prototype._createOptions = function (...args) {
+      return styleOptions(this, createOptions.apply(this, args), true);
+    };
+  }
+  Chart.prototype._setChartOptions = function (options) {
+    return setOptions.call(this, styleOptions(this, options));
+  };
+});
 
 function updateTimeline(chart) {
   const themed = dedicatedHistory(chart);

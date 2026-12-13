@@ -52,7 +52,8 @@ const chartCard = (color, icon) => `
     --energy-graph-accent: ${color};
   }
   ${energy} ha-card {
-    background: ${tintedCard("var(--energy-graph-accent)")};
+    background-color: ${surface};
+    background-image: var(--studio-background-gradient, ${tintedCard("var(--energy-graph-accent)")});
   }
   ${energy} .card-header {
     display: flex;
@@ -227,7 +228,8 @@ const styles = {
       padding: 12px 14px;
       border: 0;
       border-radius: 20px;
-      background: ${tintedCard("var(--history-card-accent)")};
+      background-color: ${surface};
+      background-image: var(--studio-background-gradient, ${tintedCard("var(--history-card-accent)")});
     }
     @media (width <= 520px) {
       ${history} .entry-container { padding: 8px; }

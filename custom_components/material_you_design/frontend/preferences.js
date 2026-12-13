@@ -6,16 +6,20 @@ export const features = {
   history: ["Verlauf", "Diagramme, Zeitachsen und Zeitraumwahl"],
   energy: ["Energie", "Karten, Diagramme und Zeitraumwahl"],
   entities: ["Entitäten-Dialoge", "Info, Verlauf und Einstellungen"],
+  temperatureCurve: ["Kurve nach Temperatur färben", "Gilt für Temperaturverläufe in Entitäten-Dialogen."],
   climate: ["Thermostat-Dialog", "Google-Drehregler mit installierter Material Thermostat Card"],
   thermostats: ["Thermostat-Karten", "Material-Drehregler oder native Thermostat-Karten"],
   menus: ["Dropdown-Menüs", "Dunkle, abgerundete Menüs mit farbiger Auswahl"],
   badges: ["Badges oben", "Dashboard-Badges in die obere Kopfzeile setzen"],
   toolbar: ["Kompaktes Dashboard-Menü", "Auch am Desktop das Dreipunkt-Menü nutzen"],
   navigation: ["Untere Dashboard-Navigation", "Symbol über der Beschriftung"],
-  palette: ["Farben und Flächen", "Kräftige Akzente und Flächen für das Theme „Material You“"],
+  dashboardSwipe: ["Google-Home-Seitenwechsel", "Zieht die nächste Dashboard-Ansicht direkt mit dem Finger ins Bild."],
+  materialSymbols: ["Material Symbols zuverlässig laden", "Lädt m3o-Symbole und andere Material-Symbols-Varianten direkt. Benötigt die Integration Material Symbols."],
+  palette: ["Farben und Flächen", "Kräftige Akzente und dunkle Flächen für Material You"],
+  nativeDark: ["Dunkle Flächen im HA-Standardtheme", "Verwendet im dunklen HA-Standardtheme die Flächen von Material Studio. Benötigt „Farben und Flächen“."],
   lights: ["Lichtkarten", "Klassisch oder Google Home pro Karte; aus zeigt native HA-Kacheln"],
   outlets: ["Steckdosenkarten", "Material-You-Steckdosen oder native HA-Kacheln"],
-  accordions: ["Akkordeons", "Einklappbare Bereiche oder native, offene Stapel"],
+  accordions: ["Einklappbare Kartenbereiche", "Ein: Bereiche per Klick öffnen. Aus: Alle enthaltenen Karten direkt anzeigen."],
 };
 
 export function activeFeatures(preferences) {

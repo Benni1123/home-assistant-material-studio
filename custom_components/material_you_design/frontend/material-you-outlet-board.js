@@ -7,16 +7,21 @@ function colorInk(hex) {
 }
 
 import { withOriginalCard } from "./card-appearance.js?v=2";
-import { language, translate } from "./i18n.js";
+import { language, translate } from "./i18n.js?v=15";
+import { materialButtonStyles } from "./material-you-buttons.js";
+
+const outletGroups = config => config.groups ?? [{ show_title: false, outlets: config.outlets }];
+const defaultTitle = config => config.groups ? "Steckdosen" : "Schalter";
+const size = (value, fallback) => ({ small: "16px", medium: fallback, large: "26px" })[value] ?? fallback;
 
 class MaterialYouOutletBoard extends HTMLElement {
   static async getConfigElement() {
-    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=13");
+    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=23");
     return createDashboardEditor("outlets");
   }
 
   static getStubConfig() {
-    return { type: "custom:material-you-outlet-board", groups: [] };
+    return { type: "custom:material-you-outlet-board", show_overview: false, show_title: false, outlets: [{}] };
   }
 
   constructor() {
@@ -26,7 +31,7 @@ class MaterialYouOutletBoard extends HTMLElement {
         :host {
           display: block;
           container-type: inline-size;
-          --outlet-surface: var(--md-sys-color-surface-container, var(--card-background-color));
+          --outlet-surface: var(--material-you-card-surface, var(--md-sys-color-surface-container-low, var(--card-background-color)));
           --outlet-ink: var(--md-sys-color-on-surface, var(--primary-text-color));
           --outlet-muted: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
           --outlet-accent: var(--md-sys-color-primary, var(--primary-color));
@@ -39,7 +44,9 @@ class MaterialYouOutletBoard extends HTMLElement {
         .hero {
           --hero-surface: var(--md-sys-color-surface-container-high, var(--outlet-surface));
           background: var(--hero-surface);
-          background: linear-gradient(145deg, color-mix(in srgb, var(--outlet-accent) 18%, var(--hero-surface)), var(--hero-surface) 76%);
+          background-color: var(--hero-surface);
+          background-image: var(--studio-background-gradient,
+            linear-gradient(145deg, color-mix(in srgb, var(--outlet-accent) 18%, var(--hero-surface)), var(--hero-surface) 76%));
           color: var(--outlet-ink);
           display: grid;
           gap: 8px;
@@ -50,7 +57,7 @@ class MaterialYouOutletBoard extends HTMLElement {
         .hero-title ha-icon { --mdc-icon-size: 19px; color: var(--outlet-accent); }
         [hidden] { display: none !important; }
         h1, h2, p { margin: 0; }
-        h1 { font-size: 21px; line-height: 1.25; font-weight: 600; }
+        h1 { font-size: var(--outlet-title-size, 21px); line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
         .totals, .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .totals:has(> :only-child), .metrics:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
         button { font: inherit; color: inherit; cursor: pointer; border: 0; }
@@ -70,8 +77,11 @@ class MaterialYouOutletBoard extends HTMLElement {
         .caption, .metric-label, .state { font-size: 12px; line-height: 1.4; }
         .caption ha-icon, .section-title ha-icon { --mdc-icon-size: 18px; }
         section { margin-block-start: 24px; }
+        .hero[hidden] ~ .groups > section:first-child:has(.section-title[hidden]) { margin-block-start: 0; }
         .section-title { margin: 0 4px 10px; }
         .section-title ha-icon { color: var(--outlet-accent); }
+        .hero:has(.hero-title[hidden], .totals[hidden]) { grid-template-columns: minmax(0, 1fr); }
+        .section-title h2 { font-size: var(--outlet-title-size, 18px); overflow-wrap: anywhere; min-width: 0; }
         h2 { font-size: 18px; line-height: 1.4; font-weight: 600; }
         .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
         .branch {
@@ -102,6 +112,8 @@ class MaterialYouOutletBoard extends HTMLElement {
           border-radius: 24px;
           background: var(--outlet-surface);
         }
+        .grid > .outlet:only-child { grid-column: 1 / -1; }
+        .outlet:not(:has(.metrics)) { align-content: center; padding: 8px 10px; }
         .outlet[data-state="on"] {
           background: var(--md-sys-color-secondary-container, var(--outlet-surface));
           color: var(--md-sys-color-on-secondary-container, var(--outlet-ink));
@@ -147,7 +159,7 @@ class MaterialYouOutletBoard extends HTMLElement {
           height: 44px;
           display: grid;
           place-items: center;
-          background: var(--md-sys-color-surface-container-high, var(--card-background-color));
+          background: var(--studio-control-surface, var(--md-sys-color-surface-container-high, var(--secondary-background-color)));
           color: var(--outlet-ink);
         }
         .power ha-icon { --mdc-icon-size: 22px; }
@@ -175,6 +187,16 @@ class MaterialYouOutletBoard extends HTMLElement {
           color: var(--outlet-ink);
         }
         dialog::backdrop { background: rgb(0 0 0 / 55%); }
+        @media (prefers-reduced-motion: no-preference) {
+          dialog[open] { animation: confirm-enter 220ms cubic-bezier(.2, 0, 0, 1) both; }
+          dialog[open]::backdrop { animation: scrim-enter 220ms ease-out both; }
+          dialog[open].confirm-closing { animation: confirm-exit 160ms ease-in both; }
+          dialog[open].confirm-closing::backdrop { animation: scrim-exit 160ms ease-in both; }
+        }
+        @keyframes confirm-enter { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+        @keyframes confirm-exit { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+        @keyframes scrim-enter { from { opacity: 0; } }
+        @keyframes scrim-exit { to { opacity: 0; } }
         .dialog-actions {
           display: flex;
           justify-content: flex-end;
@@ -182,11 +204,7 @@ class MaterialYouOutletBoard extends HTMLElement {
           gap: 8px;
           margin-block-start: 20px;
         }
-        .dialog-actions button { min-height: 44px; padding-inline: 16px; border-radius: 22px; background: transparent; }
-        .dialog-actions button[value="confirm"] {
-          background: var(--outlet-accent);
-          color: var(--md-sys-color-on-primary, var(--text-primary-color));
-        }
+        ${materialButtonStyles}
         @media (prefers-reduced-motion: no-preference) {
           .outlet, .power, .total, .metric {
             transition: background-color 200ms ease, color 200ms ease;
@@ -213,9 +231,12 @@ class MaterialYouOutletBoard extends HTMLElement {
           .outlet { gap: 8px; padding: 8px; }
           .details { padding-inline: 3px; }
           .details ha-icon { display: none; }
+          .grid > .outlet:only-child .details ha-icon { display: block; }
           .children { margin-inline-start: 5px; padding-inline-start: 6px; }
         }
         @container (max-width: 290px) { .grid, .children > .grid { grid-template-columns: minmax(0, 1fr); } }
+        main[data-layout="vertical"] .grid { grid-template-columns: minmax(0, 1fr); }
+        main[data-layout="horizontal"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       </style>
       <main>
         <header class="hero">
@@ -229,8 +250,8 @@ class MaterialYouOutletBoard extends HTMLElement {
         <form method="dialog">
           <h2 id="outlet-confirm-title"></h2>
           <div class="dialog-actions">
-          <button type="submit" value="cancel" autofocus></button>
-            <button type="submit" value="confirm"></button>
+            <button type="submit" class="studio-button" data-variant="outlined" value="cancel" autofocus></button>
+            <button type="submit" class="studio-button" data-variant="filled" value="confirm"></button>
           </div>
         </form>
       </dialog>`;
@@ -240,8 +261,9 @@ class MaterialYouOutletBoard extends HTMLElement {
 
   setConfig(config) {
     const t = message => translate(this._hass, message);
-    if (!Array.isArray(config.groups)) throw new Error(t("Steckdosengruppen fehlen."));
+    if (!Array.isArray(config.groups) && !Array.isArray(config.outlets)) throw new Error(t("Steckdosengruppen fehlen."));
     this.config = config;
+    this.shadowRoot.querySelector("main").dataset.layout = config.outlet_layout ?? "auto";
     this.shadowRoot.querySelector('[value="cancel"]').textContent = t("Abbrechen");
     this.metrics = [];
     this.outlets = [];
@@ -249,7 +271,8 @@ class MaterialYouOutletBoard extends HTMLElement {
     const title = hero.querySelector(".hero-title");
     const titleIcon = title.querySelector("ha-icon");
     title.hidden = config.show_title === false;
-    title.querySelector("span").textContent = config.title || t("Steckdosen");
+    title.style.setProperty("--outlet-title-size", size(config.title_size, "21px"));
+    title.querySelector("span").textContent = config.title || t(defaultTitle(config));
     titleIcon.hidden = config.show_title_icon === false;
     titleIcon.setAttribute("icon", config.title_icon || "mdi:lightning-bolt");
     const totals = this.shadowRoot.querySelector(".totals");
@@ -260,12 +283,13 @@ class MaterialYouOutletBoard extends HTMLElement {
     totals.hidden = !totals.childElementCount;
     hero.hidden = config.show_overview === false || title.hidden && totals.hidden;
     groups.replaceChildren();
-    for (const group of config.groups) {
+    for (const group of outletGroups(config)) {
       const outlets = (group.outlets ?? []).filter(item => item.entity);
       if (!outlets.length) continue;
       const section = document.createElement("section");
       section.innerHTML = `<div class="section-title"><ha-icon></ha-icon><h2></h2></div><div class="grid"></div>`;
       section.querySelector(".section-title").hidden = group.show_title === false;
+      section.style.setProperty("--outlet-title-size", size(group.title_size, "18px"));
       const icon = section.querySelector("ha-icon");
       icon.hidden = group.show_icon === false;
       icon.setAttribute("icon", group.icon || "mdi:power-socket-de");
@@ -303,7 +327,7 @@ class MaterialYouOutletBoard extends HTMLElement {
   createMetric(entity, label, icon) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = icon ? "total" : "metric";
+    button.className = icon ? "total studio-button" : "metric studio-button";
     button.innerHTML = icon
       ? `<span class="caption"><ha-icon></ha-icon><span class="metric-label"></span></span><span class="value"></span>`
       : `<span class="metric-label"></span><span class="value"></span>`;
@@ -329,8 +353,8 @@ class MaterialYouOutletBoard extends HTMLElement {
     }
     card.innerHTML = `
       <div class="outlet-header">
-        <button type="button" class="details"><ha-icon></ha-icon><span><span class="name"></span><span class="state"></span></span><ha-ripple></ha-ripple></button>
-        <button type="button" class="power" aria-pressed="false"><ha-icon icon="mdi:power"></ha-icon><ha-ripple></ha-ripple></button>
+        <button type="button" class="details studio-button"><ha-icon></ha-icon><span><span class="name"></span><span class="state"></span></span><ha-ripple></ha-ripple></button>
+        <button type="button" class="power studio-button" aria-pressed="false"><ha-icon icon="mdi:power"></ha-icon><ha-ripple></ha-ripple></button>
       </div>
       <div class="metrics"></div>`;
     const details = card.querySelector(".details");
@@ -359,6 +383,8 @@ class MaterialYouOutletBoard extends HTMLElement {
     const metrics = card.querySelector(".metrics");
     if (item.power) metrics.append(this.createMetric(item.power, item.power_label || translate(this._hass, "Leistung")));
     if (item.energy) metrics.append(this.createMetric(item.energy, item.energy_label || translate(this._hass, "Heute")));
+    if (item.weekly_energy) metrics.append(this.createMetric(item.weekly_energy, translate(this._hass, "Diese Woche")));
+    if (item.monthly_energy) metrics.append(this.createMetric(item.monthly_energy, translate(this._hass, "Dieser Monat")));
     if (!metrics.childElementCount) metrics.remove();
     this.outlets.push({ item, card, details, power, stateText: card.querySelector(".state") });
     return card;
@@ -373,7 +399,27 @@ class MaterialYouOutletBoard extends HTMLElement {
     dialog.returnValue = "";
     dialog.showModal();
     return new Promise(resolve => {
-      dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+      const events = new AbortController();
+      const close = async value => {
+        if (dialog.classList.contains("confirm-closing")) return;
+        dialog.classList.add("confirm-closing");
+        const exit = dialog.getAnimations().find(animation => animation.animationName === "confirm-exit");
+        if (exit) await exit.finished.catch(() => {});
+        if (dialog.open) dialog.close(value);
+      };
+      dialog.addEventListener("submit", event => {
+        event.preventDefault();
+        void close(event.submitter?.value ?? "cancel");
+      }, { signal: events.signal });
+      dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        void close("cancel");
+      }, { signal: events.signal });
+      dialog.addEventListener("close", () => {
+        events.abort();
+        dialog.classList.remove("confirm-closing");
+        resolve(dialog.returnValue === "confirm");
+      }, { once: true });
     });
   }
 
@@ -444,10 +490,14 @@ function createOriginalOutletBoard(config, hass, helpers) {
     main { display: grid; gap: 20px; }
     section { display: grid; gap: 8px; min-width: 0; }
     .outlets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+    main[data-layout="vertical"] .outlets { grid-template-columns: minmax(0, 1fr); }
+    main[data-layout="horizontal"] .outlets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    main[data-layout="horizontal"] .outlets > :only-child { grid-column: 1 / -1; }
     .parent { max-width: 690px; }
     h3 { margin: 4px 0 0; color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 14px); }
   </style><main></main>`;
   const main = shadow.querySelector("main");
+  main.dataset.layout = config.outlet_layout ?? "auto";
   const cards = [];
   Object.defineProperty(board, "hass", {
     set(hass) {
@@ -460,8 +510,8 @@ function createOriginalOutletBoard(config, hass, helpers) {
     container.append(card);
   };
   const metric = (entity, name, icon) => entity ? [{ type: "tile", entity, name, icon }] : [];
-  const addHeading = (container, name, icon) =>
-    addCard(container, { type: "heading", heading: name, icon, heading_style: "subtitle" });
+  const addHeading = (container, name, icon, headingSize) =>
+    addCard(container, { type: "heading", heading: name, icon, heading_style: headingSize === "large" ? "title" : "subtitle" });
   const addOutlet = (container, item) => {
     const toggle = {
       action: "toggle",
@@ -474,6 +524,8 @@ function createOriginalOutletBoard(config, hass, helpers) {
     const meters = [
       ...metric(item.power, item.power_label || t("Leistung"), "mdi:flash"),
       ...metric(item.energy, item.energy_label || t("Heute"), "mdi:calendar-today"),
+      ...metric(item.weekly_energy, t("Diese Woche"), "mdi:calendar-week"),
+      ...metric(item.monthly_energy, t("Dieser Monat"), "mdi:calendar-month"),
     ];
     addCard(container, meters.length ? {
       type: "vertical-stack",
@@ -488,17 +540,17 @@ function createOriginalOutletBoard(config, hass, helpers) {
       ...metric(config.energy, config.energy_label || t("Verbrauch heute"), "mdi:calendar-today"),
     ];
     if (config.show_title !== false) {
-      addHeading(overview, config.title || t("Steckdosen"), config.show_title_icon === false ? undefined : config.title_icon || "mdi:lightning-bolt");
+      addHeading(overview, config.title || t(defaultTitle(config)), config.show_title_icon === false ? undefined : config.title_icon || "mdi:lightning-bolt", config.title_size);
     }
     if (metrics.length) addCard(overview, { type: "horizontal-stack", cards: metrics });
     if (overview.childElementCount) main.append(overview);
   }
-  for (const group of config.groups) {
+  for (const group of outletGroups(config)) {
     const outlets = (group.outlets ?? []).filter(item => item.entity);
     if (!outlets.length) continue;
     const section = document.createElement("section");
     if (group.show_title !== false) {
-      addHeading(section, group.name || t("Steckdosen"), group.show_icon === false ? undefined : group.icon || "mdi:power-socket-de");
+      addHeading(section, group.name || t("Steckdosen"), group.show_icon === false ? undefined : group.icon || "mdi:power-socket-de", group.title_size);
     }
     const parent = outlets.find(item => item.entity === group.parent);
     if (parent) {
@@ -524,7 +576,7 @@ function createOriginalOutletBoard(config, hass, helpers) {
 if (!customElements.get("material-you-outlet-board")) {
   customElements.define("material-you-outlet-board", withOriginalCard(MaterialYouOutletBoard, "outlets", createOriginalOutletBoard));
   (window.customCards ??= []).push({
-    type: "material-you-outlet-board", name: `Material You · ${translate(null, "Steckdosen")}`,
+    type: "material-you-outlet-board", name: `Material You · ${translate(null, "Schalter")}`,
     description: translate(null, "Steckdosen, Gruppen und Verbrauchswerte."), preview: true,
   });
 }

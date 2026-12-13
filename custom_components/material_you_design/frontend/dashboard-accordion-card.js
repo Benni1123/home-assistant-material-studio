@@ -3,7 +3,7 @@ import { language, translate } from "./i18n.js";
 
 class DashboardAccordionCard extends HTMLElement {
   static async getConfigElement() {
-    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=12");
+    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=23");
     return createDashboardEditor("accordion");
   }
 
@@ -120,7 +120,7 @@ if (!customElements.get("dashboard-accordion-card")) {
     cards: config.groups.map(group => ({ type: "vertical-stack", title: group.title, cards: group.cards })),
   })));
   (window.customCards ??= []).push({
-    type: "dashboard-accordion-card", name: translate(null, "Klappbereiche"),
+    type: "dashboard-accordion-card", name: `Material You · ${translate(null, "Klappbereiche")}`,
     description: translate(null, "Normale Dashboard-Karten in aufklappbaren Bereichen."), preview: true,
   });
 }
