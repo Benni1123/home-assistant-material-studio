@@ -1,5 +1,7 @@
 # Material Studio für Home Assistant
 
+<img src="custom_components/material_you_design/brand/icon.png" width="72" height="72" alt="Material-Studio-Icon">
+
 [English instructions](README.md)
 
 Material Studio bringt einzeln schaltbare Material-You-Anpassungen für Aktivität, Verlauf, Energie, Entitäten-Dialoge, Dropdowns, Dashboard-Badges und Navigation. Lichtkacheln, Steckdosen und Klappbereiche haben visuelle Karteneditoren. Die Integration übernimmt keine Geräte, Helfer, Automatisierungen oder Dashboard-Aufteilungen einer anderen Installation.
