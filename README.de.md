@@ -8,7 +8,7 @@ Material Studio bringt einzeln schaltbare Material-You-Anpassungen für Aktivit�
 
 ## Screenshots
 
-Beide Modi zeigen dieselben Beispielgeräte und Messwerte. Das Energiebeispiel zeigt die Monatsansicht mit Leistungsprofil und Tagesbalken für Strom und Gas.
+Beide Modi zeigen dieselben Geräte und Messwerte. Die Energie-Screenshots stammen aus einem laufenden Home Assistant und zeigen die Tagesansicht mit Leistungsprofil, Strom und Gas.
 
 | Dunkler Modus | Heller Modus |
 | --- | --- |

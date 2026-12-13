@@ -8,7 +8,7 @@ Material Studio brings configurable Material You styling to Activity, History, E
 
 ## Screenshots
 
-Both modes show the same sample devices and readings. Energy shows a monthly view with a power profile and daily electricity and gas bars.
+Both modes show the same devices and readings. The Energy screenshots are cropped from a running Home Assistant dashboard and show its daily power profile, electricity and gas charts.
 
 | Dark mode | Light mode |
 | --- | --- |
