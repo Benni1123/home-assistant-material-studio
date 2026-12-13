@@ -69,4 +69,3 @@ Dashboard mit Beispieldaten: Steckdosen mit Leistung und Tagesverbrauch sowie Li
 - Bei einem Update den vorhandenen Integrationsordner durch den aus dem ZIP ersetzen und den Browser ohne Cache neu laden (Firefox: `Strg+Umschalt+R`). Änderungen an Python oder den HA-Übersetzungsdateien werden beim nächsten HA-Neustart wirksam.
 - Waren einzelne Designskripte separat installiert, nach der Einrichtung ihre doppelten Lovelace-Ressourcen und alten `frontend.extra_module_url`-Einträge entfernen. Das Originaltheme, Material You Utilities und die optionale Thermostat-Ressource bleiben. Änderungen in `configuration.yaml` brauchen einen HA-Neustart.
 - **HA-Original** schaltet nur diese Integration und das ausgewählte Theme um. Unabhängige Custom Cards, eigenes CSS und andere Erweiterungen behalten ihre Einstellungen.
-- Fernbedienungen, Klingelclip und das Ausblenden der Thermostat-Überschrift sind nicht enthalten.

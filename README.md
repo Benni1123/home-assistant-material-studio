@@ -69,4 +69,3 @@ Use the button to add Material Studio as a **custom repository** in **Settings â
 - To update an existing installation, replace the integration directory with the one from the ZIP and reload the browser without cache (`Ctrl+Shift+R` in Firefox). Changes to the Python integration or its translations take effect after the next HA restart.
 - If an earlier standalone version of these design scripts is installed, remove its duplicate Lovelace resources and old `frontend.extra_module_url` entries after setting up the integration. Keep the upstream theme, Material You Utilities and the optional thermostat resource. Changes to `configuration.yaml` require an HA restart.
 - **Restore original HA** only controls this integration and the selected theme. Independent custom cards, custom CSS and other extensions keep their own settings.
-- Remotes, the doorbell clip card and hiding the thermostat card title are not included.
