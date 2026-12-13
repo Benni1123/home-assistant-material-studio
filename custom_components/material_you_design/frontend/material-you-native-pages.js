@@ -510,6 +510,25 @@ function scopeComponent(element) {
   }
 }
 
+// The virtualizer inserts and reuses rows independently of the renderer's Lit
+// updates. A row can create its shadow root before it has a panel ancestor.
+const observedLogbooks = new WeakSet();
+function observeLogbookRows(renderer) {
+  const root = renderer.shadowRoot;
+  if (!root || observedLogbooks.has(root)) return;
+  observedLogbooks.add(root);
+  const scopeRows = node => {
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.localName === "ha-logbook-entry") scopeComponent(node);
+    node.querySelectorAll("ha-logbook-entry").forEach(scopeComponent);
+  };
+  new MutationObserver(records => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) scopeRows(node);
+    }
+  }).observe(root, { childList: true, subtree: true });
+}
+
 for (const [tag, css] of Object.entries(styles)) {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(css);
@@ -527,18 +546,18 @@ for (const [tag, css] of Object.entries(styles)) {
       return root;
     };
     const refresh = afterRender[tag];
-    if (refresh) {
-      const updated = prototype.updated;
-      prototype.updated = function (...args) {
-        updated?.apply(this, args);
-        refresh(this);
-      };
-    }
-    visit(document, tag, element => {
+    const sync = element => {
       scopeComponent(element);
       apply(element.shadowRoot);
+      if (tag === "ha-logbook-renderer") observeLogbookRows(element);
       refresh?.(element);
-    });
+    };
+    const updated = prototype.updated;
+    prototype.updated = function (...args) {
+      updated?.apply(this, args);
+      sync(this);
+    };
+    visit(document, tag, sync);
   });
 }
 

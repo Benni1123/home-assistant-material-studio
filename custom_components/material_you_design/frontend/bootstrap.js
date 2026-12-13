@@ -8,11 +8,7 @@ const modules = {
   palette: () => import("./material-you-vivid-palette.js"),
 };
 
-async function applyPreferences(hass) {
-  const preferences = await readPreferences(hass).catch(error => {
-    console.error("Material Studio", error);
-    return {};
-  });
+async function applyPreferences(preferences) {
   const enabled = activeFeatures(preferences);
 
   const root = document.documentElement;
@@ -39,7 +35,7 @@ async function applyPreferences(hass) {
     page();
     window.addEventListener("location-changed", page);
     window.addEventListener("popstate", page);
-    imports.push(import("./material-you-native-pages.js?v=4"));
+    imports.push(import("./material-you-native-pages.js?v=5"));
   }
   for (const result of await Promise.allSettled(imports)) {
     if (result.status === "rejected") console.error("Material Studio", result.reason);
@@ -49,10 +45,30 @@ async function applyPreferences(hass) {
 await customElements.whenDefined("home-assistant");
 const app = document.querySelector("home-assistant");
 let started = false;
+let currentHass;
+let retryDelay = 250;
+
+async function initialize() {
+  if (started || !currentHass?.user || !currentHass.connected) return;
+  started = true;
+  let preferences;
+  try {
+    preferences = await readPreferences(currentHass);
+  } catch (error) {
+    setTimeout(() => {
+      started = false;
+      void initialize();
+    }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 8000);
+    console.warn("Material Studio: could not read preferences; retrying", error);
+    return;
+  }
+  await applyPreferences(preferences);
+}
+
 app.provideHass({
   set hass(hass) {
-    if (started || !hass?.user || !hass.connected) return;
-    started = true;
-    void applyPreferences(hass).catch(error => console.error("Material Studio", error));
+    currentHass = hass;
+    void initialize().catch(error => console.error("Material Studio", error));
   },
 });
