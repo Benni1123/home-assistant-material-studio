@@ -1,5 +1,6 @@
 import { cardFeatures, features, readPreferences, writePreferences } from "./preferences.js?v=2";
-import { translate } from "./i18n.js";
+import { translate } from "./i18n.js?v=2";
+import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js";
 
 function switches(cards, t) {
   return Object.entries(features).filter(([key]) => cardFeatures.has(key) === cards)
@@ -60,6 +61,20 @@ class MaterialYouDesignSettings extends HTMLElement {
         button[type=submit] { background: var(--panel-primary); color: var(--panel-on-primary); }
         button:disabled { opacity: .5; cursor: default; }
         .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 4px; }
+        .dark-surfaces { display: grid; gap: 8px; border-radius: 20px; padding: 14px; background: var(--panel-surface); }
+        .dark-surfaces summary { cursor: pointer; }
+        .dark-surfaces fieldset { margin-block-start: 10px; }
+        .surface-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .surface-row label { padding: 0; min-height: 40px; flex: 1 1 220px; background: transparent; }
+        .surface-row input { width: 52px; height: 36px; cursor: pointer; }
+        .surface-row button { padding-inline: 12px; }
+        .surface-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px;
+          margin-block-start: 10px; border-radius: 20px; background: var(--preview-page); color: #fff; }
+        .preview-card, .preview-overlay { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+          border-radius: 14px; background: var(--preview-card); }
+        .preview-card svg { width: 36px; height: 36px; }
+        .preview-card path { fill: none; stroke: var(--preview-track); stroke-width: 6px; stroke-linecap: round; }
+        .preview-overlay { background: var(--preview-overlay); }
         a { color: var(--primary-color); }
       </style>
       <header><ha-menu-button></ha-menu-button><h1>Material Studio</h1></header>
@@ -74,8 +89,26 @@ class MaterialYouDesignSettings extends HTMLElement {
               <option value="theme">${t("Originale Theme-Farben")}</option></select></label>
             <label><span>${t("Eigener Akzent")}<small>${t("Optional für kräftige Farben")}</small></span>
               <span><input type="checkbox" name="useAccent" aria-label="${t("Eigenen Akzent verwenden")}">
-              <input type="color" name="accent" aria-label="${t("Akzentfarbe")}"></span>
-            </label>
+             <input type="color" name="accent" aria-label="${t("Akzentfarbe")}"></span>
+             </label>
+             <details class="dark-surfaces">
+               <summary>${t("Dunkle Flächen anpassen")}</summary>
+               <small>${t("Gilt im Dunkelmodus mit „Farben und Flächen“. Ohne eigene Farbe gilt der bisherige Standard.")}</small>
+               <fieldset>
+                 ${Object.entries(darkSurfaces).map(([key, [title]]) => `
+                   <div class="surface-row">
+                     <label>${t(title)}<input type="color" name="surface-${key}"></label>
+                     <button type="button" data-reset-surface="${key}" aria-label="${t("{name}: Standard wiederherstellen", { name: t(title) })}">${t("Standard")}</button>
+                   </div>`).join("")}
+               </fieldset>
+               <div class="surface-preview" aria-label="${t("Live-Vorschau")}">
+                 <div class="preview-card">
+                   <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M 9 31 A 16 16 0 1 1 31 31"/></svg>
+                   <span>24 °C</span>
+                 </div>
+                 <div class="preview-overlay">${t("Menüs und Dialoge")}</div>
+               </div>
+             </details>
           </fieldset>
           <fieldset>
             <h2>${t("Dashboard-Karten")}</h2>
@@ -96,6 +129,13 @@ class MaterialYouDesignSettings extends HTMLElement {
     const form = root.querySelector("form");
     const status = root.querySelector("[role=status]");
     const field = name => form.elements.namedItem(name);
+    const surfaceColors = {};
+    const renderSurface = key => {
+      const input = field(`surface-${key}`);
+      input.value = surfaceColors[key] ?? darkSurfaces[key][1];
+      root.querySelector(".surface-preview").style.setProperty(`--preview-${key}`, input.value);
+      root.querySelector(`[data-reset-surface="${key}"]`).disabled = !(key in surfaceColors);
+    };
     let current;
     let currentTheme;
     try {
@@ -110,6 +150,21 @@ class MaterialYouDesignSettings extends HTMLElement {
       field("accentStyle").value = current.accentStyle === "theme" ? "theme" : "vivid";
       field("useAccent").checked = Boolean(current.accent);
       field("accent").value = current.accent ?? "#256ba2";
+      for (const key of Object.keys(darkSurfaces)) {
+        const color = current.darkSurfaces?.[key];
+        if (validSurfaceColor(color)) surfaceColors[key] = color;
+        const input = field(`surface-${key}`);
+        const reset = root.querySelector(`[data-reset-surface="${key}"]`);
+        input.addEventListener("input", () => {
+          surfaceColors[key] = input.value;
+          renderSurface(key);
+        });
+        reset.addEventListener("click", () => {
+          delete surfaceColors[key];
+          renderSurface(key);
+        });
+        renderSurface(key);
+      }
       for (const name of Object.keys(this._hass.themes?.themes ?? {})) {
         if (name !== "default") field("theme").add(new Option(name, name));
       }
@@ -140,6 +195,7 @@ class MaterialYouDesignSettings extends HTMLElement {
       } catch (error) {
         status.textContent = t("Speichern fehlgeschlagen: {error}", { error: error.message });
         for (const button of buttons) button.disabled = false;
+        for (const key of Object.keys(darkSurfaces)) renderSurface(key);
       }
     };
     form.addEventListener("submit", event => {
@@ -148,6 +204,7 @@ class MaterialYouDesignSettings extends HTMLElement {
       selected.enabled = field("enabled").checked;
       selected.accentStyle = field("accentStyle").value;
       if (field("useAccent").checked) selected.accent = field("accent").value;
+      if (Object.keys(surfaceColors).length) selected.darkSurfaces = { ...surfaceColors };
       void save(selected, field("theme").value, field("mode").value);
     });
     root.querySelector("#original").addEventListener("click", () =>

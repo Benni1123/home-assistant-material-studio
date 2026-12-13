@@ -1,17 +1,24 @@
 import { activeFeatures, readPreferences } from "./preferences.js?v=2";
+import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js";
 
 const pageFeatures = { logbook: "activity", history: "history", energy: "energy" };
 const modules = {
-  entities: () => import("./material-you-entity-info.js"),
+  entities: () => import("./material-you-entity-info.js?v=2"),
   climate: () => import("./material-you-climate-dialog.js?v=2"),
   menus: () => import("./material-you-menu-surfaces.js"),
-  palette: () => import("./material-you-vivid-palette.js"),
+  palette: () => import("./material-you-vivid-palette.js?v=27"),
 };
 
 async function applyPreferences(preferences) {
   const enabled = activeFeatures(preferences);
 
   const root = document.documentElement;
+  if (enabled.includes("palette")) {
+    for (const key of Object.keys(darkSurfaces)) {
+      const color = preferences.darkSurfaces?.[key];
+      if (validSurfaceColor(color)) root.style.setProperty(`--studio-dark-${key}`, color);
+    }
+  }
   root.toggleAttribute("data-material-design-theme-accent", preferences.accentStyle === "theme");
   if (enabled.includes("palette") && /^#[\da-f]{6}$/i.test(preferences.accent ?? "")) {
     root.dataset.materialDesignAccent = preferences.accent;

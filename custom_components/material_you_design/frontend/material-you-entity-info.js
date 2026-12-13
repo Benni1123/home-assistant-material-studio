@@ -496,6 +496,9 @@ const sliderStyle = sheet(`
   ${inBrightness} .slider .slider-track-bar {
     border-radius: 0;
   }
+  ${inBrightness} .slider .slider-track-bar::after {
+    display: none;
+  }
   ${inBrightness} .slider > * {
     pointer-events: none;
   }

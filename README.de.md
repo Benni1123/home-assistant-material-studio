@@ -69,6 +69,7 @@ Beide Modi zeigen dieselben Geräte und Messwerte. Die Energie-Screenshots stamm
 - Für eine umschaltbare Thermostatkarte bei einer vorhandenen Material Thermostat Card nur den YAML-Typ von `custom:material-thermostat-card` auf `custom:material-you-design-thermostat-card` ändern. Ist der Kartenschalter aus oder fehlt die Material Thermostat Card, erscheint die native Thermostatkarte.
 - Der Badge-Schalter verschiebt vorhandene Badges in unterstützten Dashboard-Ansichten. Er legt keine Badges und keine Bedingungen an. Verlauf und Energie zeigen die bereits in HA erfassten und eingerichteten Daten.
 - **Farben und Flächen** ausschalten, um die normale Theme-Palette zu behalten. **Globale Material-You-Anpassungen** ausschalten, um Seitenanpassungen zu pausieren und die Kartendesigns zu behalten. **HA-Original wiederherstellen** wählt das HA-Standardtheme und zeigt die mitgelieferten Karten in nativen Layouts. Für die Rückkehr zu Material You das Theme erneut wählen und die gewünschten Schalter speichern.
+- Unter **Dunkle Flächen anpassen** lassen sich Seiten- und Kartenhintergrund, Menüs und Dialoge sowie der inaktive Klimaring einstellen. Jede Farbe hat eine Vorschau und lässt sich einzeln zurücksetzen. Der Klimaring wird in der nativen HA-Thermostatkarte, der Material Thermostat Card und der Better Thermostat UI Card unterstützt.
 - Die Oberfläche folgt der Sprache im HA-Profil: Deutsch bei deutscher Sprache, sonst Englisch. Eigene Dashboard-Titel, Gerätenamen und Sensorbeschriftungen bleiben wie eingetragen.
 
 ## Updates und Fehlerbehebung

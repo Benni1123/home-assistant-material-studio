@@ -69,6 +69,7 @@ Use the button to add Material Studio as a **custom repository** in **Settings â
 - To make an existing Material Thermostat Card switchable, change only its YAML type from `custom:material-thermostat-card` to `custom:material-you-design-thermostat-card`. The native thermostat is used when the card option is off or the Material Thermostat Card is missing.
 - The badge switch moves existing badges on supported dashboard views. It does not create badges or copy their conditions. History and Energy show the data already recorded and configured by HA.
 - Turn off **Colors and surfaces** to keep the themeâ€™s default palette. Turn off **Global Material You changes** to pause page styling while keeping your card choices. **Restore original HA** selects the default HA theme and shows the included cards in native layouts. To return to Material You, select the theme again and save your preferred switches.
+- Under **Customize dark surfaces**, set the page, card, menu and dialog backgrounds and the inactive climate dial track. Each color has a preview and can be reset independently. The dial setting supports the native HA thermostat, Material Thermostat Card and Better Thermostat UI Card.
 - Labels follow the HA profile language: German for German, English otherwise. Your own dashboard titles, device names and sensor labels are kept as entered.
 
 ## Updating or troubleshooting

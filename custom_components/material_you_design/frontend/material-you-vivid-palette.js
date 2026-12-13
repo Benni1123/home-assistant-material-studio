@@ -1,5 +1,5 @@
 const styleId = "material-you-design-palette";
-const paletteVersion = "24";
+const paletteVersion = "27";
 const root = document.documentElement;
 const accent = "--material-you-vivid-accent";
 const accentInk = "--material-you-vivid-accent-ink";
@@ -7,12 +7,12 @@ const defaultAccent = "#2563eb";
 const oldPalette = "/local/material-you-kraeftiges-blau.css";
 
 const neutralSurfaces = `
-  --md-sys-color-surface-dark: #000 !important;
-  --md-sys-color-surface-dim-dark: #000 !important;
+  --md-sys-color-surface-dark: var(--studio-dark-page, #000) !important;
+  --md-sys-color-surface-dim-dark: var(--studio-dark-page, #000) !important;
   --md-sys-color-surface-container-lowest-dark: #040508 !important;
-  --md-sys-color-surface-container-low-dark: #0a0b11 !important;
+  --md-sys-color-surface-container-low-dark: var(--studio-dark-card, #0a0b11) !important;
   --md-sys-color-surface-container-dark: #0e0f16 !important;
-  --md-sys-color-surface-container-high-dark: #14151e !important;
+  --md-sys-color-surface-container-high-dark: var(--studio-dark-overlay, #14151e) !important;
   --md-sys-color-surface-container-highest-dark: #1c1d27 !important;
   --md-sys-color-surface-bright-dark: #252631 !important;
   --md-sys-color-surface-variant-dark: #2c2d3e !important;
@@ -32,6 +32,11 @@ const neutralSurfaces = `
 `;
 
 const palette = `
+  :root[data-studio-dark-mode][data-material-you-dark-surfaces] {
+    --studio-climate-track: var(--studio-dark-track);
+    --studio-climate-track-opacity: 1;
+  }
+
   :root[data-material-you-dark-surfaces],
   :root[data-material-you-dark-surfaces] body {
     ${neutralSurfaces}
@@ -89,6 +94,28 @@ const palette = `
 
   }
 `;
+
+async function installClimateTrack(tag, css) {
+  const control = await customElements.whenDefined(tag);
+  const style = new CSSStyleSheet();
+  style.replaceSync(css);
+  const applyStyle = element => {
+    const shadow = element.shadowRoot;
+    if (shadow && !shadow.adoptedStyleSheets.includes(style)) shadow.adoptedStyleSheets.push(style);
+  };
+  const updated = control.prototype.updated;
+  control.prototype.updated = function (...args) {
+    updated?.apply(this, args);
+    applyStyle(this);
+  };
+  const scan = shadow => {
+    for (const element of shadow.querySelectorAll("*")) {
+      if (element instanceof control) applyStyle(element);
+      if (element.shadowRoot) scan(element.shadowRoot);
+    }
+  };
+  scan(document);
+}
 
 function readableInk(color) {
   const hex = color.slice(1);
@@ -164,6 +191,9 @@ function installPalette(homeAssistant) {
     if (theme === "Material You" || hass.connected !== false) {
       root.toggleAttribute("data-material-you-dark-surfaces", theme === "Material You");
     }
+    if (typeof hass.themes?.darkMode === "boolean") {
+      root.toggleAttribute("data-studio-dark-mode", hass.themes.darkMode);
+    }
     if (!hass.states || hass.connected === false) return;
     const scopes = scopesFor(hass);
     let color = root.dataset.materialDesignAccent;
@@ -208,4 +238,20 @@ const homeAssistant = document.querySelector("home-assistant");
 if (typeof homeAssistant?.provideHass === "function"
     && document.getElementById(styleId)?.dataset.version !== paletteVersion) {
   installPalette(homeAssistant);
+  if (root.style.getPropertyValue("--studio-dark-track")) {
+    const nativeTrack = `
+      ha-control-circular-slider {
+        --control-circular-slider-background: var(--studio-climate-track, var(--disabled-color));
+      }
+    `;
+    for (const tag of ["ha-state-control-climate-temperature", "better-thermostat-normal-climate-card"]) {
+      void installClimateTrack(tag, nativeTrack);
+    }
+    void installClimateTrack("mt-circular-dial", `
+      .ring {
+        stroke: var(--studio-climate-track, var(--dial-color));
+        opacity: var(--studio-climate-track-opacity, .18);
+      }
+    `);
+  }
 }
