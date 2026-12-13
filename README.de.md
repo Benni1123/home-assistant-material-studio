@@ -22,7 +22,7 @@ Beide Modi zeigen dieselben Geräte und Messwerte. Die Energie-Screenshots stamm
 | Energie | [![Energieverteilung, Summen, Leistungsprofil, Strom und Gas im dunklen Modus](docs/screenshots/energy-de-dark.jpg)](docs/screenshots/energy-de-dark.jpg) | [![Dieselben Energiediagramme im hellen Modus](docs/screenshots/energy-de-light.jpg)](docs/screenshots/energy-de-light.jpg) |
 | Verlauf | [![Temperaturverlauf im dunklen Modus](docs/screenshots/history-de-dark.jpg)](docs/screenshots/history-de-dark.jpg) | [![Derselbe Verlauf im hellen Modus](docs/screenshots/history-de-light.jpg)](docs/screenshots/history-de-light.jpg) |
 | Aktivität | [![Aktivitätsliste im dunklen Modus](docs/screenshots/activity-de-dark.jpg)](docs/screenshots/activity-de-dark.jpg) | [![Dieselbe Liste im hellen Modus](docs/screenshots/activity-de-light.jpg)](docs/screenshots/activity-de-light.jpg) |
-| Einstellungen | [![Einzelne Schalter und „HA-Original wiederherstellen“ im dunklen Modus](docs/screenshots/settings-de-dark.jpg)](docs/screenshots/settings-de-dark.jpg) | [![Dieselben Einstellungen im hellen Modus](docs/screenshots/settings-de-light.jpg)](docs/screenshots/settings-de-light.jpg) |
+| Einstellungen | <a href="docs/screenshots/settings-de-dark.webp"><img src="docs/screenshots/settings-de-dark.webp" alt="Einstellungen mit Farbauswahl und Live-Vorschau im dunklen Modus" width="290"></a> | <a href="docs/screenshots/settings-de-light.webp"><img src="docs/screenshots/settings-de-light.webp" alt="Dieselben Einstellungen im hellen Modus" width="290"></a> |
 
 </details>
 

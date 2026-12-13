@@ -22,7 +22,7 @@ Both modes show the same devices and readings. The Energy screenshots are croppe
 | Energy | [![Energy distribution, totals, power profile, electricity and gas in dark mode](docs/screenshots/energy-en-dark.jpg)](docs/screenshots/energy-en-dark.jpg) | [![Same energy charts in light mode](docs/screenshots/energy-en-light.jpg)](docs/screenshots/energy-en-light.jpg) |
 | History | [![Temperature history in dark mode](docs/screenshots/history-en-dark.jpg)](docs/screenshots/history-en-dark.jpg) | [![Same history in light mode](docs/screenshots/history-en-light.jpg)](docs/screenshots/history-en-light.jpg) |
 | Activity | [![Activity timeline in dark mode](docs/screenshots/activity-en-dark.jpg)](docs/screenshots/activity-en-dark.jpg) | [![Same timeline in light mode](docs/screenshots/activity-en-light.jpg)](docs/screenshots/activity-en-light.jpg) |
-| Settings | [![Individual design switches and Restore original HA in dark mode](docs/screenshots/settings-en-dark.jpg)](docs/screenshots/settings-en-dark.jpg) | [![Same settings in light mode](docs/screenshots/settings-en-light.jpg)](docs/screenshots/settings-en-light.jpg) |
+| Settings | <a href="docs/screenshots/settings-en-dark.webp"><img src="docs/screenshots/settings-en-dark.webp" alt="Settings, including dark surface colors and live preview, in dark mode" width="290"></a> | <a href="docs/screenshots/settings-en-light.webp"><img src="docs/screenshots/settings-en-light.webp" alt="The same settings in light mode" width="290"></a> |
 
 </details>
 
