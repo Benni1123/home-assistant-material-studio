@@ -3,7 +3,7 @@ import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js";
 
 const pageFeatures = { logbook: "activity", history: "history", energy: "energy" };
 const modules = {
-  entities: () => import("./material-you-entity-info.js?v=2"),
+  entities: () => import("./material-you-entity-info.js?v=3"),
   climate: () => import("./material-you-climate-dialog.js?v=2"),
   menus: () => import("./material-you-menu-surfaces.js"),
   palette: () => import("./material-you-vivid-palette.js?v=27"),

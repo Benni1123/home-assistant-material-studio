@@ -124,7 +124,7 @@ const infoStyle = sheet(`
     border-radius: var(--entity-info-radius);
     margin-inline: 0;
   }
-  ${scope} .content > state-card-content {
+  :host([${marker}]:not([data-entity-update])) .content > state-card-content {
     padding: 16px;
   }
   ${scope} .content > :is(ha-more-info-history, ha-more-info-logbook) {
@@ -138,7 +138,7 @@ const infoStyle = sheet(`
 `);
 
 const contentStyle = sheet(`
-  ${scope} > :not(:is(more-info-default, more-info-climate, more-info-light, more-info-camera, more-info-image, hui-section)) {
+  ${scope} > :not(:is(more-info-default, more-info-climate, more-info-light, more-info-camera, more-info-image, more-info-update, hui-section)) {
     min-width: 0;
     background: transparent;
     color: var(--entity-info-ink);
@@ -994,7 +994,10 @@ for (const [tag, styles] of [
   ["ha-picker-field", settingsPickerStyle],
   ["ha-labels-picker", settingsLabelsStyle],
 ]) styleComponent(tag, styles, undefined, "ha-more-info-settings");
-styleComponent("ha-more-info-info", infoStyle, updateNumericSummary);
+styleComponent("ha-more-info-info", infoStyle, element => {
+  updateNumericSummary(element);
+  element.toggleAttribute("data-entity-update", element.entityId?.startsWith("update.") ?? false);
+});
 styleComponent("state-info", stateStyle, updateNumericSummary);
 styleComponent("state-card-display", legacyStateStyle, updateNumericSummary);
 styleComponent("ha-more-info-logbook", historyStyle, panel => {
