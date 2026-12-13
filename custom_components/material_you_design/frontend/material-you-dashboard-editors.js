@@ -139,6 +139,12 @@ class DashboardEditor extends HTMLElement {
 }
 
 class OutletBoardEditor extends DashboardEditor {
+  connectedCallback() {
+    for (const fields of this.root.querySelectorAll(".outlet-colors")) {
+      fields.dispatchEvent(new Event("inherited-color-changed"));
+    }
+  }
+
   render() {
     const groups = this.config.groups;
     const overview = this.fold(this.config, this.t("Übersicht und Beschriftungen"));
@@ -167,7 +173,10 @@ class OutletBoardEditor extends DashboardEditor {
       const panel = this.fold(this.colorPanels[role], this.t("Farben · {group}", { group: this.t(label) }));
       panel.body.append(this.colorFields(this.config.colors?.[role], (state, color) => {
         this.setColor(this.config, role, state, color);
-      }, "Theme-Standard"));
+        for (const fields of this.root.querySelectorAll(`[data-outlet-role="${role}"]`)) {
+          fields.dispatchEvent(new Event("inherited-color-changed"));
+        }
+      }, "Theme-Standard", state => this.themeColor(state)));
       this.root.append(panel.details);
     }
     for (const group of groups) {
@@ -199,7 +208,7 @@ class OutletBoardEditor extends DashboardEditor {
         }),
         this.form(parentFields, { parent: group.parent || "" }, value => {
           this.fill(group, parentFields, value);
-          this.commit();
+          this.commit(true);
         }),
         this.order(groups, group, "Bereich"),
       );
@@ -256,6 +265,11 @@ class OutletBoardEditor extends DashboardEditor {
       });
       toolbar.append(move);
     }
+    const role = !group.parent ? "general" : group.parent === item.entity ? "parent" : "child";
+    const colors = this.colorFields(item.colors, (state, color) => {
+      this.setColor(item, null, state, color);
+    }, "Standard der Geräteart", state => this.config.colors?.[role]?.[state] ?? this.themeColor(state));
+    colors.dataset.outletRole = role;
     panel.body.append(this.form(fields, {
       ...item, confirm_switch: item.confirm_switch !== false,
       show_icon: item.show_icon !== false, show_state: item.show_state !== false,
@@ -265,17 +279,34 @@ class OutletBoardEditor extends DashboardEditor {
       if (previousEntity && group.parent === previousEntity) group.parent = item.entity;
       panel.summary.textContent = label();
       this.commit(previousEntity !== item.entity);
-    }), this.colorFields(item.colors, (state, color) => {
-      this.setColor(item, null, state, color);
-    }, "Standard der Geräteart"), toolbar);
+    }), colors, toolbar);
     return panel.details;
   }
 
   colorPanels = { general: {}, parent: {}, child: {} };
 
-  colorFields(colors, change, fallback) {
+  themeColor(state) {
+    const fallback = state === "on" ? "#256ba2" : this._hass?.themes?.darkMode ? "#0e0f16" : "#f5f6f8";
+    if (!this.isConnected) return fallback;
+    const sample = document.createElement("span");
+    const surface = "var(--md-sys-color-surface-container, var(--card-background-color))";
+    sample.style.backgroundColor = state === "on"
+      ? `var(--md-sys-color-secondary-container, ${surface})` : surface;
+    this.shadowRoot.append(sample);
+    const color = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    return alpha ? `#${[red, green, blue].map(channel => channel.toString(16).padStart(2, "0")).join("")}` : fallback;
+  }
+
+  colorFields(colors, change, fallback, inheritedColor) {
     const fields = document.createElement("div");
-    fields.className = "body";
+    fields.className = "body outlet-colors";
     for (const [state, name] of [["on", "Farbe bei An"], ["off", "Farbe bei Aus"]]) {
       const row = document.createElement("div");
       row.className = "color-row";
@@ -283,21 +314,30 @@ class OutletBoardEditor extends DashboardEditor {
       const input = document.createElement("input");
       input.type = "color";
       const value = document.createElement("span");
+      let selected = /^#[0-9a-f]{6}$/i.test(colors?.[state] ?? "") ? colors[state].toLowerCase() : undefined;
       const reset = this.button("Zurücksetzen", () => {
+        selected = undefined;
         render();
         change(state, null);
       }, false, this.t("{name} zurücksetzen", { name: this.t(name) }));
-      const render = color => {
-        const custom = /^#[0-9a-f]{6}$/i.test(color ?? "");
-        input.value = custom ? color : (state === "on" ? "#256ba2" : "#b72e35");
+      const render = () => {
+        const custom = /^#[0-9a-f]{6}$/.test(selected ?? "");
+        const inherited = custom ? selected : inheritedColor(state);
+        const color = /^#[0-9a-f]{6}$/i.test(inherited) ? inherited.toLowerCase() : this.themeColor(state);
+        if (input.value !== color) input.value = color;
         value.textContent = custom ? input.value.toUpperCase() : this.t(fallback);
         reset.disabled = !custom;
       };
-      render(colors?.[state]);
-      input.addEventListener("change", () => {
-        render(input.value);
-        change(state, input.value);
-      });
+      render();
+      fields.addEventListener("inherited-color-changed", render);
+      const selectColor = () => {
+        if (selected === input.value) return;
+        selected = input.value;
+        render();
+        change(state, selected);
+      };
+      input.addEventListener("input", selectColor);
+      input.addEventListener("change", selectColor);
       label.append(this.t(name), input);
       row.append(label, value, reset);
       fields.append(row);

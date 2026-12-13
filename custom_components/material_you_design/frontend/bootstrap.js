@@ -30,7 +30,7 @@ async function applyPreferences(preferences) {
   };
   const imports = [
     import("./material-you-light-grid.js?v=2"),
-    import("./material-you-outlet-board.js?v=3"),
+    import("./material-you-outlet-board.js?v=4"),
     import("./dashboard-accordion-card.js?v=2"),
     import("./thermostat-card.js"),
     ...enabled.filter(key => modules[key]).map(key => modules[key]()),

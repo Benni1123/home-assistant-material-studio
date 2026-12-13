@@ -11,7 +11,7 @@ import { language, translate } from "./i18n.js";
 
 class MaterialYouOutletBoard extends HTMLElement {
   static async getConfigElement() {
-    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=12");
+    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=13");
     return createDashboardEditor("outlets");
   }
 
