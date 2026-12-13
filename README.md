@@ -8,14 +8,21 @@ Material Studio brings configurable Material You styling to Activity, History, E
 
 ## Screenshots
 
-Example dashboard with sample data: outlets with power and daily energy, plus Google Home and Classic light tiles with brightness percentages and dimmers.
+Both modes show the same sample devices and readings. Energy shows a monthly view with a power profile and daily electricity and gas bars.
 
-![Dark example dashboard showing outlet readings and dimmable light tiles in both designs](docs/screenshots/dashboard-en.png)
+| Dark mode | Light mode |
+| --- | --- |
+| [![Dashboard in dark mode: Google Home and Classic light tiles, brightness percentages and outlet readings](docs/screenshots/dashboard-en-dark.jpg)](docs/screenshots/dashboard-en-dark.jpg) | [![Same dashboard in light mode](docs/screenshots/dashboard-en-light.jpg)](docs/screenshots/dashboard-en-light.jpg) |
 
 <details>
-<summary>Show the settings panel with individual switches and Restore original HA</summary>
+<summary>Energy, History, Activity and Material Studio settings</summary>
 
-![Material Studio settings panel in English](docs/screenshots/settings-en.png)
+| View | Dark mode | Light mode |
+| --- | --- | --- |
+| Energy | [![Energy distribution, totals, power profile, electricity and gas in dark mode](docs/screenshots/energy-en-dark.jpg)](docs/screenshots/energy-en-dark.jpg) | [![Same energy charts in light mode](docs/screenshots/energy-en-light.jpg)](docs/screenshots/energy-en-light.jpg) |
+| History | [![Temperature history in dark mode](docs/screenshots/history-en-dark.jpg)](docs/screenshots/history-en-dark.jpg) | [![Same history in light mode](docs/screenshots/history-en-light.jpg)](docs/screenshots/history-en-light.jpg) |
+| Activity | [![Activity timeline in dark mode](docs/screenshots/activity-en-dark.jpg)](docs/screenshots/activity-en-dark.jpg) | [![Same timeline in light mode](docs/screenshots/activity-en-light.jpg)](docs/screenshots/activity-en-light.jpg) |
+| Settings | [![Individual design switches and Restore original HA in dark mode](docs/screenshots/settings-en-dark.jpg)](docs/screenshots/settings-en-dark.jpg) | [![Same settings in light mode](docs/screenshots/settings-en-light.jpg)](docs/screenshots/settings-en-light.jpg) |
 
 </details>
 

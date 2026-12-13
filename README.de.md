@@ -8,14 +8,21 @@ Material Studio bringt einzeln schaltbare Material-You-Anpassungen für Aktivit�
 
 ## Screenshots
 
-Dashboard mit Beispieldaten: Steckdosen mit Leistung und Tagesverbrauch sowie Lichtkacheln im Google-Home- und klassischen Design mit Helligkeit in Prozent und Dimmern.
+Beide Modi zeigen dieselben Beispielgeräte und Messwerte. Das Energiebeispiel zeigt die Monatsansicht mit Leistungsprofil und Tagesbalken für Strom und Gas.
 
-![Dunkles Beispiel-Dashboard mit Verbrauchswerten und dimmbaren Lichtkacheln in beiden Designs](docs/screenshots/dashboard-de.png)
+| Dunkler Modus | Heller Modus |
+| --- | --- |
+| [![Dunkles Dashboard: Lichtkacheln im Google-Home- und klassischen Design mit Helligkeit in Prozent und Steckdosenwerten](docs/screenshots/dashboard-de-dark.jpg)](docs/screenshots/dashboard-de-dark.jpg) | [![Dasselbe Dashboard im hellen Modus](docs/screenshots/dashboard-de-light.jpg)](docs/screenshots/dashboard-de-light.jpg) |
 
 <details>
-<summary>Einstellungen mit einzelnen Schaltern und „HA-Original wiederherstellen“ anzeigen</summary>
+<summary>Energie, Verlauf, Aktivität und Material-Studio-Einstellungen</summary>
 
-![Deutschsprachige Einstellungen von Material Studio](docs/screenshots/settings-de.png)
+| Ansicht | Dunkler Modus | Heller Modus |
+| --- | --- | --- |
+| Energie | [![Energieverteilung, Summen, Leistungsprofil, Strom und Gas im dunklen Modus](docs/screenshots/energy-de-dark.jpg)](docs/screenshots/energy-de-dark.jpg) | [![Dieselben Energiediagramme im hellen Modus](docs/screenshots/energy-de-light.jpg)](docs/screenshots/energy-de-light.jpg) |
+| Verlauf | [![Temperaturverlauf im dunklen Modus](docs/screenshots/history-de-dark.jpg)](docs/screenshots/history-de-dark.jpg) | [![Derselbe Verlauf im hellen Modus](docs/screenshots/history-de-light.jpg)](docs/screenshots/history-de-light.jpg) |
+| Aktivität | [![Aktivitätsliste im dunklen Modus](docs/screenshots/activity-de-dark.jpg)](docs/screenshots/activity-de-dark.jpg) | [![Dieselbe Liste im hellen Modus](docs/screenshots/activity-de-light.jpg)](docs/screenshots/activity-de-light.jpg) |
+| Einstellungen | [![Einzelne Schalter und „HA-Original wiederherstellen“ im dunklen Modus](docs/screenshots/settings-de-dark.jpg)](docs/screenshots/settings-de-dark.jpg) | [![Dieselben Einstellungen im hellen Modus](docs/screenshots/settings-de-light.jpg)](docs/screenshots/settings-de-light.jpg) |
 
 </details>
 
