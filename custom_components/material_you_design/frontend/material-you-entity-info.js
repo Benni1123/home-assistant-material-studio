@@ -101,6 +101,15 @@ const sheet = rules => {
 };
 
 const infoStyle = sheet(`
+  :host([${marker}][data-entity-text-summary]) .content {
+    gap: 10px;
+    padding: 8px clamp(12px, 3vw, 22px) 20px;
+  }
+  :host([${marker}][data-entity-text-summary]) .content > :is(state-card-content, ha-more-info-history, ha-more-info-logbook) {
+    box-sizing: border-box;
+    background: var(--md-sys-color-surface-container, var(--entity-info-raised));
+    border-radius: 22px;
+  }
   :host([${marker}][data-entity-numeric-summary]) .content {
     gap: 10px;
     padding: 8px clamp(12px, 3vw, 22px) 20px;
@@ -150,11 +159,11 @@ const contentStyle = sheet(`
 `);
 
 const stateStyle = sheet(`
-  :host([${marker}][data-entity-numeric-summary]) {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) {
     justify-content: center;
     text-align: center;
   }
-  :host([${marker}][data-entity-numeric-summary]) :is(.name, state-badge) {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) :is(.name, state-badge) {
     display: none;
   }
   :host([${marker}][data-entity-numeric-summary]) .time-ago {
@@ -186,7 +195,7 @@ const stateStyle = sheet(`
 `);
 
 const legacyStateStyle = sheet(`
-  :host([${marker}][data-entity-numeric-summary]) .layout {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) .layout {
     flex-direction: column-reverse;
     align-items: center;
     gap: 2px;
@@ -202,6 +211,12 @@ const legacyStateStyle = sheet(`
     font-weight: 500;
     text-align: end;
     overflow-wrap: anywhere;
+  }
+  :host([${marker}][data-entity-text-summary]) .state {
+    max-width: 100%;
+    font-size: clamp(18px, 4vw, 24px);
+    text-align: center;
+    text-wrap: balance;
   }
 `);
 
@@ -655,11 +670,24 @@ function numericSensor(state) {
     (Number.isFinite(Number(state.state)) || ["unknown", "unavailable"].includes(state.state)));
 }
 
-function updateNumericSummary(element) {
+function updateSensorSummary(element) {
   const state = element.localName === "state-info"
     ? element.getRootNode().host?.stateObj
     : element.stateObj ?? element.hass?.states[element.entityId];
   element.toggleAttribute("data-entity-numeric-summary", numericSensor(state));
+  element.toggleAttribute("data-entity-text-summary", Boolean(
+    state?.entity_id?.startsWith("sensor.") && !state.attributes?.unit_of_measurement &&
+    !state.attributes?.state_class && !["date", "timestamp"].includes(state.attributes?.device_class) &&
+    state.state && !Number.isFinite(Number(state.state))
+  ));
+}
+
+function compactTimeline(chart) {
+  if (dedicatedHistory(chart)) return true;
+  for (let host = chart; host; host = host.getRootNode().host) {
+    if (host.matches(`ha-more-info-info[${marker}][data-entity-text-summary]`)) return true;
+  }
+  return false;
 }
 
 function dedicatedHistory(element) {
@@ -698,7 +726,7 @@ customElements.whenDefined("state-history-chart-timeline").then(Chart => {
   if (typeof generate !== "function") return;
   Chart.prototype._generateData = function (...args) {
     generate.apply(this, args);
-    const themed = dedicatedHistory(this);
+    const themed = compactTimeline(this);
     timelineThemes.set(this, themed);
     timelineLegends.delete(this);
     const series = this._chartData;
@@ -827,7 +855,7 @@ customElements.whenDefined("ha-chart-base").then(Chart => {
 });
 
 function updateTimeline(chart) {
-  const themed = dedicatedHistory(chart);
+  const themed = compactTimeline(chart);
   if (timelineThemes.get(chart) !== themed && chart._chartData) {
     timelineThemes.set(chart, themed);
     chart.requestUpdate("data");
@@ -930,6 +958,19 @@ const settingsEditorStyle = sheet(`
   :host([${marker}]) .menu-item {
     margin-block: 0;
   }
+  :host([${marker}]) .menu-item + .menu-item {
+    margin-block-start: var(--ha-space-2, 8px);
+  }
+  :host([${marker}]) ha-input.entityId {
+    --ha-input-padding-bottom: 0;
+  }
+  :host([${marker}]) ha-input.entityId::part(wa-hint) {
+    min-height: 0;
+  }
+  :host([${marker}]) :is(.main-entity, .device-area) > [slot="headline"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 `);
 
 const settingsInputStyle = sheet(`
@@ -983,6 +1024,11 @@ const settingsLabelsStyle = sheet(`
 `);
 
 const componentStyles = new Map();
+const climateControlStyle = sheet(`
+  :host([${marker}]) ha-state-control-climate-temperature {
+    max-inline-size: 100%;
+  }
+`);
 
 function visitDialog(root, visit) {
   for (const element of root?.querySelectorAll("*") ?? []) {
@@ -1053,6 +1099,7 @@ for (const [tag, styles] of [
   ["ha-logbook-renderer", logbookListStyle],
   ["ha-logbook-entry", logbookEntryStyle],
   ["more-info-media_player", mediaStyle],
+  ["more-info-climate", climateControlStyle],
   ["ha-state-control-cover", coverStyle],
   ["ha-control-select-menu", menuStyle],
   ["ha-control-button", buttonStyle],
@@ -1070,11 +1117,11 @@ for (const [tag, styles] of [
   ["ha-labels-picker", settingsLabelsStyle],
 ]) styleComponent(tag, styles, undefined, "ha-more-info-settings");
 styleComponent("ha-more-info-info", infoStyle, element => {
-  updateNumericSummary(element);
+  updateSensorSummary(element);
   element.toggleAttribute("data-entity-update", element.entityId?.startsWith("update.") ?? false);
 });
-styleComponent("state-info", stateStyle, updateNumericSummary);
-styleComponent("state-card-display", legacyStateStyle, updateNumericSummary);
+styleComponent("state-info", stateStyle, updateSensorSummary);
+styleComponent("state-card-display", legacyStateStyle, updateSensorSummary);
 styleComponent("ha-more-info-logbook", historyStyle, panel => {
   adoptStyle(panel.shadowRoot, logbookPreviewStyle);
   updateLogbookPreview(panel);
