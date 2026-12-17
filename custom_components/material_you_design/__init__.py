@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 ASSET_URL = "/material_you_design_assets"
-BOOTSTRAP_URL = f"{ASSET_URL}/bootstrap.js?v=8"
+BOOTSTRAP_URL = f"{ASSET_URL}/bootstrap.js?v=9"
 PANEL_PATH = "material-you-design"
 
 

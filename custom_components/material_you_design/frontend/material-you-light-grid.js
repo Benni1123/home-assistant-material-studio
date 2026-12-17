@@ -546,7 +546,11 @@ class MaterialYouLightGrid extends HTMLElement {
     };
     tile.addEventListener("pointerup", finish, true);
     tile.addEventListener("pointercancel", finish, true);
-    tile.addEventListener("lostpointercapture", finish, true);
+    tile.addEventListener("lostpointercapture", event => {
+      // Touch starts with implicit capture on the inner element. Transferring
+      // capture to the tile releases that element without ending the drag.
+      if (event.composedPath()[0] === tile) finish(event);
+    }, true);
     tile.addEventListener("action", event => {
       if (!press?.dragging && performance.now() >= ignoreTapUntil) return;
       event.stopImmediatePropagation();
