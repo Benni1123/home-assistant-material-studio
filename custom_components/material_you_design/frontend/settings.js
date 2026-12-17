@@ -1,11 +1,59 @@
-import { cardFeatures, features, readPreferences, writePreferences } from "./preferences.js?v=8";
-import { translate } from "./i18n.js?v=19";
+import { cardFeatures, features, readProfiles, writePreferences } from "./preferences.js?v=9";
+import { translate } from "./i18n.js?v=21";
 import { materialButtonStyles } from "./material-you-buttons.js";
 import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js?v=2";
 import { defaultTemperatureRange, defaultCurveColors, supportsCurve, validCurveColors,
   validTemperatureRange } from "./temperature-curve.js?v=3";
 
 const curveStops = [["min", "Unterer Wert"], ["middle", "Mittlerer Wert"], ["max", "Oberer Wert"]];
+const serverTheme = "__server_default__";
+
+function dropdown(name, options) {
+  return { name, selector: { select: { mode: "dropdown", options:
+    options.map(([value, label]) => ({ value, label })),
+  } } };
+}
+
+function settingMenu(label, options, value, onChange) {
+  const row = document.createElement("div");
+  row.className = "menu-row";
+  const title = document.createElement("span");
+  title.textContent = label;
+  const menu = document.createElement("ha-dropdown");
+  menu.setAttribute("placement", "bottom-end");
+  menu.setAttribute("distance", "4");
+  const trigger = document.createElement("button");
+  trigger.className = "menu-trigger";
+  trigger.type = "button";
+  trigger.slot = "trigger";
+  const current = document.createElement("span");
+  const arrow = document.createElement("ha-icon");
+  arrow.setAttribute("icon", "mdi:chevron-down");
+  arrow.setAttribute("aria-hidden", "true");
+  trigger.append(current, arrow);
+  menu.append(trigger);
+  const items = options.map(([key, text]) => {
+    const item = document.createElement("ha-dropdown-item");
+    item.textContent = text;
+    menu.append(item);
+    return { key, text, item };
+  });
+  const select = key => {
+    const selected = items.find(option => option.key === key) ?? items[0];
+    for (const { item } of items) item.toggleAttribute("selected", item === selected.item);
+    current.textContent = selected.text;
+    trigger.setAttribute("aria-label", `${label}: ${selected.text}`);
+  };
+  select(value);
+  menu.addEventListener("wa-select", event => {
+    const option = items.find(({ item }) => item === event.detail.item);
+    if (!option) return;
+    select(option.key);
+    onChange(option.key);
+  });
+  row.append(title, menu);
+  return row;
+}
 
 function curveFields(t) {
   return `<ha-form data-curve-mode></ha-form>` + curveStops.map(([key, title]) => `
@@ -18,10 +66,7 @@ function curveFields(t) {
 function setupCurve(container, hass, t) {
   const mode = container.querySelector("[data-curve-mode]");
   mode.hass = hass;
-  mode.schema = [{ name: "mode", selector: { select: { mode: "dropdown", options: [
-    { value: "gradient", label: t("Fließend") },
-    { value: "steps", label: t("An Grenzwerten") },
-  ] } } }];
+  mode.schema = [dropdown("mode", [["gradient", t("Fließend")], ["steps", t("An Grenzwerten")]])];
   mode.computeLabel = () => t("Farbwechsel");
   container.addEventListener("input", () => {
     container.querySelector(".curve-error").hidden = true;
@@ -81,9 +126,10 @@ class MaterialYouDesignSettings extends HTMLElement {
     if (this._hass?.user && !this.shadowRoot) void this.render();
   }
 
-  async render() {
+  async render(scope = "personal") {
     const t = (message, values) => translate(this._hass, message, values);
-    const root = this.attachShadow({ mode: "open" });
+    const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
+    const system = scope === "system";
     root.innerHTML = `
       <style>
         :host {
@@ -98,7 +144,28 @@ class MaterialYouDesignSettings extends HTMLElement {
         h1 { margin: 0; font-size: 1.35rem; }
         main { max-width: 800px; margin: auto; padding: 16px; }
         form:not([hidden]) { display: grid; gap: 12px; }
-        .intro { color: var(--secondary-text-color); margin: 4px 0 18px; }
+        #scope-picker[hidden] { display: none; }
+        #scope-picker { margin-block-end: 12px; }
+        .menu-row { display: flex; align-items: center; justify-content: space-between;
+          gap: 8px 16px; flex-wrap: wrap; min-height: 48px; padding: 6px 14px; }
+        #scope-picker .menu-row { background: var(--panel-surface); border-radius: 20px; }
+        .menu-row ha-dropdown { margin-inline-start: auto; min-width: 0; max-width: 100%; }
+        .menu-trigger { display: flex; align-items: center; gap: 10px; min-height: 44px;
+          max-width: 100%; padding: 6px 12px 6px 16px; border: 0; border-radius: 999px;
+          color: inherit; background: var(--material-you-menu-trigger, var(--md-sys-color-surface-container, var(--control-surface)));
+          cursor: pointer; text-align: start; }
+        .menu-trigger span { min-width: 0; overflow-wrap: anywhere; }
+        .menu-trigger ha-icon { flex: none; --mdc-icon-size: 18px; }
+        .menu-trigger[aria-expanded=true] ha-icon { transform: rotate(180deg); }
+        .menu-row ha-dropdown::part(menu) {
+          background: var(--material-you-menu-popup, var(--md-sys-color-surface-container-high, var(--control-surface)));
+          border-radius: 28px; padding: 6px; gap: 2px;
+        }
+        .menu-row ha-dropdown-item { border-radius: 999px; min-height: 44px; }
+        .menu-row ha-dropdown-item[selected] {
+          background: var(--material-you-menu-selection, var(--md-sys-color-secondary-container, var(--panel-primary)));
+          color: var(--material-you-menu-selection-ink, var(--md-sys-color-on-secondary-container, var(--panel-on-primary)));
+        }
         .settings-section { background: var(--panel-surface); border-radius: 24px; min-width: 0; }
         .settings-section > summary, .curve-rule > summary {
           display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none;
@@ -126,10 +193,8 @@ class MaterialYouDesignSettings extends HTMLElement {
         input[role=switch]:checked { background: var(--panel-primary); border-color: transparent; }
         input[role=switch]:checked::after { inset: 2px auto auto 22px; width: 24px; height: 24px;
           background: var(--panel-on-primary); }
-        input, button, select { font: inherit; }
-        input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
-        select { max-width: 58%; min-height: 40px; padding: 6px 12px; border: 0;
-          border-radius: 999px; color: inherit; background: var(--control-surface); }
+        input, button { font: inherit; }
+        input:focus-visible, button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
         input[type=color] { border-radius: 999px; border: 0; background: var(--control-surface); }
         ${materialButtonStyles}
         .actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px;
@@ -177,19 +242,14 @@ class MaterialYouDesignSettings extends HTMLElement {
       </style>
       <header><ha-menu-button></ha-menu-button><h1>Material Studio</h1></header>
       <main>
-         <p class="intro">${t("Wähle die Anpassungen für dein Benutzerkonto. Änderungen laden den Browser-Tab neu.")}</p>
+          <div id="scope-picker" hidden></div>
          <form hidden>
            <label class="master"><span>${t("Globale Material-You-Anpassungen")}<small>${t("Farben, dunkle Flächen, Dialoge und Navigation. Karten bleiben separat einstellbar.")}</small></span><input type="checkbox" role="switch" name="enabled"></label>
            ${section("Design und Farben", "Theme, Akzent und dunkle Flächen", "palette-outline", `
              ${switches(["palette", "nativeDark"], t)}
-             <label>${t("HA-Theme")}<select name="theme"><option value="">${t("Server-Vorgabe")}</option>
-               <option value="default">${t("Home Assistant (Original)")}</option></select></label>
-             <label>${t("Darstellung")}<select name="mode"><option value="auto">System</option>
-               <option value="light">${t("Hell")}</option><option value="dark">${t("Dunkel")}</option></select></label>
+              <div id="appearance"></div>
              <label><span>${t("Hintergrundverläufe ausblenden")}<small>${t("Zeigt Entitäten-Dialoge, Verlauf, Energie und die Steckdosenübersicht ohne Hintergrundverlauf. Die Kurvenfarben bleiben erhalten.")}</small></span>
                <input type="checkbox" role="switch" name="hideBackgroundGradients"></label>
-             <label>${t("Akzentstil")}<select name="accentStyle"><option value="vivid">${t("Kräftig")}</option>
-               <option value="theme">${t("Originale Theme-Farben")}</option></select></label>
              <label><span>${t("Eigener Akzent")}<small>${t("Optional für kräftige Farben")}</small></span>
                <span><input type="checkbox" name="useAccent" aria-label="${t("Eigenen Akzent verwenden")}">
                <input type="color" name="accent" aria-label="${t("Akzentfarbe")}"></span></label>
@@ -242,13 +302,15 @@ class MaterialYouDesignSettings extends HTMLElement {
              switches([...cardFeatures], t), t)}
           <div class="actions">
              <button type="submit" class="studio-button" data-variant="filled">${t("Speichern")}</button>
-             <button type="button" class="studio-button" data-variant="outlined" id="original">${t("HA-Original wiederherstellen")}</button>
+              ${system ? "" : `<button type="button" class="studio-button" data-variant="outlined" id="original">${t("HA-Original wiederherstellen")}</button>
+              <button type="button" class="studio-button" data-variant="outlined" id="inherit" hidden>${t("Systemweite Vorgaben verwenden")}</button>`}
           </div>
         </form>
-        <p>${t("„HA-Original“ schaltet auch die mitgelieferten Karten auf Standardvarianten um und wählt das Original-Theme. Normales Speichern aktiviert wieder deine oben gewählten Karten.")}</p>
          <p id="settings-status" role="status"></p>
       </main>`;
     const form = root.querySelector("form");
+    const appearance = root.querySelector("#appearance");
+    const appearanceValues = {};
     const status = root.querySelector("#settings-status");
     const field = name => form.elements.namedItem(name);
     const temperatureFields = root.querySelector("#temperature-range");
@@ -357,11 +419,20 @@ class MaterialYouDesignSettings extends HTMLElement {
     let current;
     let currentTheme;
     try {
-      const [preferences, themeResponse] = await Promise.all([
-        readPreferences(this._hass),
-        this._hass.callWS({ type: "frontend/get_user_data", key: "theme" }),
+      const [profiles, themeResponse] = await Promise.all([
+        readProfiles(this._hass),
+        system ? {} : this._hass.callWS({ type: "frontend/get_user_data", key: "theme" }),
       ]);
-      current = preferences;
+      const scopePicker = root.querySelector("#scope-picker");
+      if (profiles.sharedAvailable && this._hass.user.is_admin) {
+        scopePicker.append(settingMenu(t("Geltungsbereich"), [
+          ["personal", t("Mein Benutzerkonto")], ["system", t("Systemweite Vorgaben")],
+        ], scope, next => { if (next !== scope) void this.render(next); }));
+        scopePicker.hidden = false;
+      }
+      const inherit = root.querySelector("#inherit");
+      if (inherit && profiles.sharedAvailable && profiles.personal !== null) inherit.hidden = false;
+      current = (system ? profiles.system : profiles.personal ?? profiles.system) ?? {};
       currentTheme = themeResponse.value ?? this._hass.selectedTheme ?? {};
       field("enabled").checked = current.enabled !== false;
        for (const key of Object.keys(features)) field(key).checked = current[key] === true;
@@ -403,7 +474,6 @@ class MaterialYouDesignSettings extends HTMLElement {
       refreshRangeFields();
       for (const [id, rule] of Object.entries(current.entityCurves ?? {})) addRule(id, rule);
       refreshRules();
-      field("accentStyle").value = current.accentStyle === "theme" ? "theme" : "vivid";
       field("useAccent").checked = Boolean(current.accent);
       field("accent").value = current.accent ?? "#256ba2";
       for (const key of Object.keys(darkSurfaces)) {
@@ -421,11 +491,22 @@ class MaterialYouDesignSettings extends HTMLElement {
         });
         renderSurface(key);
       }
-      for (const name of Object.keys(this._hass.themes?.themes ?? {})) {
-        if (name !== "default") field("theme").add(new Option(name, name));
+      const themes = Object.keys(this._hass.themes?.themes ?? {}).filter(name => name !== "default");
+      if (currentTheme.theme && currentTheme.theme !== "default" && !themes.includes(currentTheme.theme)) {
+        themes.push(currentTheme.theme);
       }
-      field("theme").value = currentTheme.theme ?? "";
-      field("mode").value = currentTheme.dark === undefined ? "auto" : currentTheme.dark ? "dark" : "light";
+      const addMenu = (key, label, options, value) => {
+        appearanceValues[key] = value;
+        appearance.append(settingMenu(t(label), options, value, next => { appearanceValues[key] = next; }));
+      };
+      if (!system) {
+        addMenu("theme", "HA-Theme", [[serverTheme, t("Server-Vorgabe")], ["default", t("Home Assistant (Original)")],
+          ...themes.map(name => [name, name])], currentTheme.theme || serverTheme);
+        addMenu("mode", "Darstellung", [["auto", "System"], ["light", t("Hell")], ["dark", t("Dunkel")]],
+          currentTheme.dark === undefined ? "auto" : currentTheme.dark ? "dark" : "light");
+      }
+      addMenu("accentStyle", "Akzentstil", [["vivid", t("Kräftig")], ["theme", t("Originale Theme-Farben")]],
+        current.accentStyle === "theme" ? "theme" : "vivid");
       form.hidden = false;
     } catch (error) {
       status.textContent = t("Einstellungen konnten nicht geladen werden: {error}", { error: error.message });
@@ -438,7 +519,7 @@ class MaterialYouDesignSettings extends HTMLElement {
       try {
         const dark = mode === "auto" ? undefined : mode === "dark";
         const themeChanged = theme !== (currentTheme.theme ?? "");
-        if (themeChanged || dark !== currentTheme.dark) {
+        if (!system && preferences !== null && (themeChanged || dark !== currentTheme.dark)) {
           const value = { ...currentTheme, theme, dark };
           if (themeChanged) {
             delete value.primaryColor;
@@ -446,7 +527,7 @@ class MaterialYouDesignSettings extends HTMLElement {
           }
           await this._hass.callWS({ type: "frontend/set_user_data", key: "theme", value });
         }
-        await writePreferences(this._hass, preferences);
+        await writePreferences(this._hass, preferences, scope);
         location.reload();
       } catch (error) {
         status.textContent = t("Speichern fehlgeschlagen: {error}", { error: error.message });
@@ -501,13 +582,15 @@ class MaterialYouDesignSettings extends HTMLElement {
           unit: this._hass.states[id]?.attributes.unit_of_measurement ?? current.entityCurves?.[id]?.unit };
       }
       if (Object.keys(rules).length) selected.entityCurves = rules;
-      selected.accentStyle = field("accentStyle").value;
+      const { theme, mode, accentStyle } = appearanceValues;
+      selected.accentStyle = accentStyle;
       if (field("useAccent").checked) selected.accent = field("accent").value;
       if (Object.keys(surfaceColors).length) selected.darkSurfaces = { ...surfaceColors };
-      void save(selected, field("theme").value, field("mode").value);
+      void save(selected, theme === serverTheme ? "" : theme, mode);
     });
-    root.querySelector("#original").addEventListener("click", () =>
-      void save({ ...current, enabled: false, original: true }, "default", field("mode").value));
+    root.querySelector("#inherit")?.addEventListener("click", () => void save(null));
+    root.querySelector("#original")?.addEventListener("click", () =>
+      void save({ ...current, enabled: false, original: true }, "default", appearanceValues.mode));
   }
 }
 

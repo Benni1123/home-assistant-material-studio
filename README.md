@@ -68,6 +68,8 @@ Use the button to add Material Studio as a **custom repository** in **Settings �
 
 ## Cards and appearance
 
+In **Material Studio**, administrators can switch between **My account** and **System-wide defaults** under **Scope**. Defaults apply to accounts without a personal Material Studio profile. Existing personal settings are preserved. Select **Use system-wide defaults** to make your account follow the defaults again. The native Home Assistant theme and light/dark mode remain per user.
+
 - Add **Light tiles**, **Material You · Switches**, or **Material You · Collapsible sections** from the dashboard card picker. Configure your own entities and labels in the visual editor. Switch cards take optional power and daily, weekly, or monthly energy sensors. Light tiles offer **Classic** and **Google Home**, with a choice of light color or warm white for the Google-style brightness bar.
 - Per light, the editor can add **Color swatches** and a shortcut to the light’s color controls. A swatch uses its saved RGB color and optional brightness and transition.
 - The optional **White channel helper** is available only for **Magic Home RGBW/RGBWW LED controllers** (`flux_led`). It is a workaround when Home Assistant’s standard light controls cannot select the white channel directly. The button triggers an existing `input_button` and your automation. The warm-white brightness bar does not need a helper.

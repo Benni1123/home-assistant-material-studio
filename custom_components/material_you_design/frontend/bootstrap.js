@@ -1,4 +1,4 @@
-import { activeFeatures, readPreferences } from "./preferences.js?v=8";
+import { activeFeatures, readPreferences } from "./preferences.js?v=9";
 import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js?v=2";
 
 const pageFeatures = { logbook: "activity", history: "history", energy: "energy" };

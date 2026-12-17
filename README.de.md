@@ -68,6 +68,8 @@ Beide Modi zeigen dieselben Geräte und Messwerte. Die Energie-Screenshots stamm
 
 ## Karten und Darstellung
 
+Im Menü **Material Studio** können Administratoren unter **Geltungsbereich** zwischen **Mein Benutzerkonto** und **Systemweite Vorgaben** wechseln. Systemweite Vorgaben gelten für alle Konten ohne eigenes Material-Studio-Profil. Bestehende persönliche Einstellungen bleiben erhalten. Mit **Systemweite Vorgaben verwenden** lässt sich das eigene Profil wieder auf die Vorgaben umstellen. Die Home-Assistant-Einstellungen für Theme und Hell/Dunkel bleiben pro Benutzer.
+
 - **Lichtkacheln**, **Material You · Schalter** und **Material You · Klappbereiche** über die Kartenauswahl hinzufügen. Eigene Entitäten und Beschriftungen im visuellen Editor eintragen. Schalter können Leistung und Tages-, Wochen- oder Monatsverbrauch aus optionalen Sensoren anzeigen. Lichtkacheln bieten **Klassisch** und **Google Home**; beim Google-Design wählst du zwischen Lichtfarbe und Warmweiß für den Helligkeitsbalken. Lampen und Schalter lassen sich automatisch, untereinander oder nebeneinander anordnen.
 - Pro Lampe kannst du im Editor **Farbpunkte** und einen Schnellzugriff auf die Farbsteuerung hinzufügen. Ein Farbpunkt nutzt seinen RGB-Wert und optional Helligkeit und Übergang.
 - Der optionale **Weißkanal-Helfer** wird nur bei **Magic Home RGBW/RGBWW LED Controllern** (`flux_led`) angeboten. Er ist ein Workaround, wenn sich der weiße Kanal über die normale Lichtsteuerung in HA nicht direkt auswählen lässt. Der Knopf löst einen vorhandenen `input_button` mit deiner Automation aus. Der warmweiße Helligkeitsbalken braucht keinen Helfer.

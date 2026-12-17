@@ -29,11 +29,23 @@ export function activeFeatures(preferences) {
   );
 }
 
-export async function readPreferences(hass) {
-  const { value } = await hass.callWS({ type: "frontend/get_user_data", key: preferenceKey });
-  return value ?? {};
+export async function readProfiles(hass) {
+  const [personal, system] = await Promise.all([
+    hass.callWS({ type: "frontend/get_user_data", key: preferenceKey }),
+    hass.callWS({ type: "material_you_design/preferences/get" }).catch(error => {
+      if (error.code !== "unknown_command") throw error;
+      return null;
+    }),
+  ]);
+  return { personal: personal.value ?? null, system: system?.value ?? null, sharedAvailable: system !== null };
 }
 
-export function writePreferences(hass, value) {
+export async function readPreferences(hass) {
+  const { personal, system } = await readProfiles(hass);
+  return personal ?? system ?? {};
+}
+
+export function writePreferences(hass, value, scope = "personal") {
+  if (scope === "system") return hass.callWS({ type: "material_you_design/preferences/set", value });
   return hass.callWS({ type: "frontend/set_user_data", key: preferenceKey, value });
 }
