@@ -7,6 +7,42 @@ import { defaultTemperatureRange, defaultCurveColors, supportsCurve, validCurveC
 
 const curveStops = [["min", "Unterer Wert"], ["middle", "Mittlerer Wert"], ["max", "Oberer Wert"]];
 const serverTheme = "__server_default__";
+const settingsMenuPopup = new CSSStyleSheet();
+settingsMenuPopup.replaceSync(`
+  :host([data-studio-setting-menu]) #menu {
+    background: var(--material-you-menu-popup, var(--md-sys-color-surface-container-high, var(--control-surface))) !important;
+    border-radius: 28px !important;
+    padding: 6px !important;
+    gap: 2px !important;
+  }
+`);
+const settingsMenuItem = new CSSStyleSheet();
+settingsMenuItem.replaceSync(`
+  :host([data-studio-setting-option][role="menuitem"]) {
+    border-radius: 999px !important;
+    min-height: 44px;
+    padding: 10px 12px !important;
+    box-sizing: border-box;
+  }
+  :host([data-studio-setting-option]:is(:hover, :focus-visible):not([selected])) {
+    background-color: color-mix(in srgb, currentColor 8%, transparent) !important;
+  }
+  :host([data-studio-setting-option][role="menuitem"][selected]) {
+    --studio-option-fill: var(--material-you-menu-selection, var(--md-sys-color-secondary-container, var(--panel-primary)));
+    color: var(--material-you-menu-selection-ink, var(--md-sys-color-on-secondary-container, var(--panel-on-primary))) !important;
+    background-color: var(--studio-option-fill) !important;
+  }
+  :host([data-studio-setting-option][role="menuitem"][selected]:is(:hover, :focus-visible)) {
+    background-color: color-mix(in srgb, currentColor 8%, var(--studio-option-fill)) !important;
+  }
+  :host([data-studio-setting-option]:focus-visible) { outline-offset: -2px; }
+`);
+
+async function applyMenuStyle(element, sheet) {
+  await customElements.whenDefined(element.localName);
+  await element.updateComplete;
+  if (element.shadowRoot) element.shadowRoot.adoptedStyleSheets.push(sheet);
+}
 
 function dropdown(name, options) {
   return { name, selector: { select: { mode: "dropdown", options:
@@ -20,6 +56,8 @@ function settingMenu(label, options, value, onChange) {
   const title = document.createElement("span");
   title.textContent = label;
   const menu = document.createElement("ha-dropdown");
+  menu.dataset.studioSettingMenu = "";
+  void applyMenuStyle(menu, settingsMenuPopup);
   menu.setAttribute("placement", "bottom-end");
   menu.setAttribute("distance", "4");
   const trigger = document.createElement("button");
@@ -34,6 +72,8 @@ function settingMenu(label, options, value, onChange) {
   menu.append(trigger);
   const items = options.map(([key, text]) => {
     const item = document.createElement("ha-dropdown-item");
+    item.dataset.studioSettingOption = "";
+    void applyMenuStyle(item, settingsMenuItem);
     item.textContent = text;
     menu.append(item);
     return { key, text, item };
@@ -157,15 +197,6 @@ class MaterialYouDesignSettings extends HTMLElement {
         .menu-trigger span { min-width: 0; overflow-wrap: anywhere; }
         .menu-trigger ha-icon { flex: none; --mdc-icon-size: 18px; }
         .menu-trigger[aria-expanded=true] ha-icon { transform: rotate(180deg); }
-        .menu-row ha-dropdown::part(menu) {
-          background: var(--material-you-menu-popup, var(--md-sys-color-surface-container-high, var(--control-surface)));
-          border-radius: 28px; padding: 6px; gap: 2px;
-        }
-        .menu-row ha-dropdown-item { border-radius: 999px; min-height: 44px; }
-        .menu-row ha-dropdown-item[selected] {
-          background: var(--material-you-menu-selection, var(--md-sys-color-secondary-container, var(--panel-primary)));
-          color: var(--material-you-menu-selection-ink, var(--md-sys-color-on-secondary-container, var(--panel-on-primary)));
-        }
         .settings-section { background: var(--panel-surface); border-radius: 24px; min-width: 0; }
         .settings-section > summary, .curve-rule > summary {
           display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none;

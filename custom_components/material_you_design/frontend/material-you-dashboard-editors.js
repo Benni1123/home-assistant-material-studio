@@ -1,4 +1,4 @@
-import { language, translate } from "./i18n.js?v=18";
+import { language, translate } from "./i18n.js?v=19";
 import { materialButtonStyles } from "./material-you-buttons.js";
 import { lightColorCapabilities, supportsMagicHomeWhiteChannel } from "./light-color-capabilities.js?v=2";
 
@@ -499,17 +499,27 @@ class LightGridEditor extends DashboardEditor {
         { value: "white", label: this.t("Warmweiß (Google Home)") },
         { value: "light", label: this.t("Lichtfarbe") },
       ] } },
+    }, {
+      name: "brightness_drag",
+      label: "Helligkeit beim Schieben",
+      selector: { select: { options: [
+        { value: "direct", label: this.t("Direkt (Fingerposition)") },
+        { value: "relative", label: this.t("Relativ (ab aktueller Helligkeit)") },
+      ] } },
     });
     this.root.replaceChildren();
     options.body.append(this.form(design, {
       design: this.config.design ?? "classic",
       brightness_fill: this.config.brightness_fill ?? "light",
+      brightness_drag: this.config.brightness_drag ?? "direct",
     }, value => {
       const designChanged = value.design !== (this.config.design ?? "classic");
       if (value.design === "google-home") this.config.design = value.design;
       else delete this.config.design;
       if (value.brightness_fill === "white") this.config.brightness_fill = "white";
       else if (!designChanged) delete this.config.brightness_fill;
+      if (value.brightness_drag === "relative") this.config.brightness_drag = "relative";
+      else if (!designChanged) delete this.config.brightness_drag;
       this.commit(designChanged);
     }), this.form(source, this.config, value => {
       this.fill(this.config, source, value);

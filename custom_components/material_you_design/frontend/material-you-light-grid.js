@@ -45,6 +45,7 @@ tileStyle.replaceSync(`
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  :host(.dragging) ha-tile-info > [slot="secondary"]:not(.brightness-preview) { display: none; }
   :host(.google-home) ha-tile-icon {
     --tile-icon-color: var(--google-home-light-ink, var(--md-sys-color-on-surface, var(--primary-text-color)));
     --mdc-icon-size: 24px;
@@ -144,7 +145,7 @@ sliderStyle.replaceSync(`
 
 class MaterialYouLightGrid extends HTMLElement {
   static async getConfigElement() {
-    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=23");
+    const { createDashboardEditor } = await import("./material-you-dashboard-editors.js?v=24");
     return createDashboardEditor("lights");
   }
 
@@ -500,14 +501,22 @@ class MaterialYouLightGrid extends HTMLElement {
           || !event.isPrimary || event.button !== 0) return;
       const slider = this.brightnessControl(tile);
       if (slider?.disabled || !slider) return;
-      press = { id: event.pointerId, x: event.clientX, y: event.clientY, slider, initial: slider.value };
+      press = {
+        id: event.pointerId, x: event.clientX, y: event.clientY, slider, initial: slider.value,
+        startValue: tile.classList.contains("active") ? Number(slider.value) || 0 : 0,
+        relative: this.config.brightness_drag === "relative",
+        rtl: getComputedStyle(tile).direction === "rtl",
+        bounds: tile.getBoundingClientRect(),
+      };
       ignoreTapUntil = 0;
     }, true);
     const changeAt = event => {
-      const bounds = tile.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width));
-      const direction = getComputedStyle(tile).direction === "rtl" ? 1 - ratio : ratio;
-      press.slider.value = Math.round(direction * 100);
+      const { bounds, relative, rtl, x, startValue, slider, preview } = press;
+      if (!bounds.width) return;
+      const ratio = (event.clientX - (relative ? x : bounds.left)) / bounds.width;
+      const value = relative ? startValue + (rtl ? -ratio : ratio) * 100 : (rtl ? 1 - ratio : ratio) * 100;
+      slider.value = Math.max(0, Math.min(100, Math.round(value)));
+      if (preview) preview.textContent = `${slider.value} %`;
     };
     tile.addEventListener("pointermove", event => {
       if (press?.id !== event.pointerId) return;
@@ -520,6 +529,13 @@ class MaterialYouLightGrid extends HTMLElement {
         }
         if (dx < 9 || dx <= dy) return;
         press.dragging = true;
+        const info = tile.shadowRoot?.querySelector("ha-tile-info");
+        if (info) {
+          press.preview = document.createElement("span");
+          press.preview.slot = "secondary";
+          press.preview.className = "brightness-preview";
+          info.append(press.preview);
+        }
         tile.classList.add("dragging");
         press.slider.setAttribute("data-brightness-dragging", "");
         if (event.isTrusted) tile.setPointerCapture(event.pointerId);
@@ -539,6 +555,7 @@ class MaterialYouLightGrid extends HTMLElement {
           slider.value = initial;
         }
         slider.removeAttribute("data-brightness-dragging");
+        press.preview?.remove();
         tile.classList.remove("dragging");
         ignoreTapUntil = performance.now() + 350;
       }
