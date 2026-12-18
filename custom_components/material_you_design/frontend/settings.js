@@ -173,7 +173,8 @@ class MaterialYouDesignSettings extends HTMLElement {
     root.innerHTML = `
       <style>
         :host {
-          display: block; color: var(--md-sys-color-on-surface, var(--primary-text-color));
+          display: flex; flex-direction: column; block-size: 100dvh;
+          color: var(--md-sys-color-on-surface, var(--primary-text-color));
           --panel-surface: var(--md-sys-color-surface-container-low, var(--card-background-color));
           --control-surface: var(--md-sys-color-surface-container-high, var(--secondary-background-color));
           --panel-primary: var(--md-sys-color-primary, var(--primary-color));
@@ -182,8 +183,12 @@ class MaterialYouDesignSettings extends HTMLElement {
         ha-menu-button { margin-inline-end: 8px; }
         header { display: flex; align-items: center; padding: 8px 16px; }
         h1 { margin: 0; font-size: 1.35rem; }
-        main { max-width: 800px; margin: auto; padding: 16px; }
-        form:not([hidden]) { display: grid; gap: 12px; }
+         main { box-sizing: border-box; inline-size: min(100%, 832px); margin-inline: auto; padding: 16px;
+           display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
+         form:not([hidden]) { display: flex; flex-direction: column; gap: 12px; min-block-size: 0; }
+         .settings-fields { display: grid; gap: 12px; min-block-size: 0;
+           overflow: auto; overscroll-behavior: contain; }
+         #settings-status:empty { display: none; }
         #scope-picker[hidden] { display: none; }
         #scope-picker { margin-block-end: 12px; }
         .menu-row { display: flex; align-items: center; justify-content: space-between;
@@ -228,8 +233,12 @@ class MaterialYouDesignSettings extends HTMLElement {
         input:focus-visible, button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
         input[type=color] { border-radius: 999px; border: 0; background: var(--control-surface); }
         ${materialButtonStyles}
-        .actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px;
-          flex-wrap: wrap; padding: 10px; background: var(--panel-surface); border-radius: 20px; }
+         .actions { display: flex; flex: none; gap: 8px;
+           flex-wrap: wrap; padding: 10px; background: var(--panel-surface); border-radius: 20px; }
+         @media (max-height: 420px) {
+           :host { block-size: auto; }
+           .settings-fields { overflow: visible; }
+         }
         .dark-surfaces { display: grid; gap: 8px; border-radius: 20px; padding: 14px; background: var(--panel-surface); }
         .dark-surfaces summary { cursor: pointer; }
         .dark-surfaces fieldset { margin-block-start: 10px; }
@@ -274,7 +283,8 @@ class MaterialYouDesignSettings extends HTMLElement {
       <header><ha-menu-button></ha-menu-button><h1>Material Studio</h1></header>
       <main>
           <div id="scope-picker" hidden></div>
-         <form hidden>
+          <form hidden>
+           <div class="settings-fields">
            <label class="master"><span>${t("Globale Material-You-Anpassungen")}<small>${t("Farben, dunkle Flächen, Dialoge und Navigation. Karten bleiben separat einstellbar.")}</small></span><input type="checkbox" role="switch" name="enabled"></label>
            ${section("Design und Farben", "Theme, Akzent und dunkle Flächen", "palette-outline", `
              ${switches(["palette", "nativeDark"], t)}
@@ -329,9 +339,10 @@ class MaterialYouDesignSettings extends HTMLElement {
                 <summary>${t("Dashboards für den Seitenwechsel")}</summary>
                 <div id="swipe-dashboard-list"></div>
               </details>`, t)}
-           ${section("Dashboard-Karten", "Licht, Schalter, Thermostate und einklappbare Bereiche", "view-grid-outline",
-             switches([...cardFeatures], t), t)}
-          <div class="actions">
+            ${section("Dashboard-Karten", "Licht, Schalter, Thermostate und einklappbare Bereiche", "view-grid-outline",
+              switches([...cardFeatures], t), t)}
+           </div>
+           <div class="actions">
              <button type="submit" class="studio-button" data-variant="filled">${t("Speichern")}</button>
               ${system ? "" : `<button type="button" class="studio-button" data-variant="outlined" id="original">${t("HA-Original wiederherstellen")}</button>
               <button type="button" class="studio-button" data-variant="outlined" id="inherit" hidden>${t("Systemweite Vorgaben verwenden")}</button>`}

@@ -137,6 +137,11 @@ const infoStyle = sheet(`
   :host([${marker}]:not([data-entity-update])) .content > state-card-content {
     padding: 16px;
   }
+  :host([${marker}][data-entity-update]) .content > state-card-content {
+    padding: 8px 12px;
+    background: var(--md-sys-color-surface-container, var(--entity-info-raised));
+    border-radius: 18px;
+  }
   ${scope} .content > :is(ha-more-info-history, ha-more-info-logbook) {
     background: var(--md-sys-color-surface-container, var(--entity-info-raised));
     border-radius: 22px;
@@ -178,6 +183,10 @@ const contentStyle = sheet(`
   ${scope} > :is(more-info-camera, more-info-image, more-info-person)[data-entity-content-panel] {
     padding: 6px;
   }
+  ${scope} > more-info-update[data-entity-content-panel] {
+    display: flex;
+    padding: 0;
+  }
   ${scope} > :is([data-entity-content-empty], more-info-scene:not([data-entity-content-panel])) {
     display: none;
   }
@@ -204,14 +213,133 @@ const nativeContentStyle = sheet(`
     background: var(--entity-info-raised);
     padding: 8px;
   }
+  :host(more-info-update[${marker}]) {
+    --entity-update-inset: clamp(12px, 4vw, 20px);
+    --entity-update-surface: var(--md-sys-color-surface-container, var(--entity-info-raised));
+    flex-direction: column;
+    max-block-size: var(--entity-dialog-available, none);
+  }
   :host(more-info-update[${marker}]) .content {
-    border-radius: 16px;
-    background: var(--entity-info-raised);
-    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    padding: 14px var(--entity-update-inset) 0;
+  }
+  :host(more-info-update[${marker}]) .content > :not(ha-markdown) {
+    flex: none;
+  }
+  :host(more-info-update[${marker}]) .summary {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  :host(more-info-update[${marker}]) .summary > h3 {
+    margin: 0;
+  }
+  :host(more-info-update[${marker}]) .summary > h3:empty {
+    display: none;
+  }
+  :host(more-info-update[${marker}]) .row {
+    gap: 12px;
+    align-items: baseline;
+  }
+  :host(more-info-update[${marker}]) .row > .key {
+    color: var(--entity-info-muted);
+  }
+  :host(more-info-update[${marker}]) .row > .value {
+    text-align: end;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  :host(more-info-update[${marker}]) .summary a {
+    --entity-update-link-fill: var(--md-sys-color-primary-container, var(--entity-info-accent));
+    --entity-update-link-ink: var(--md-sys-color-on-primary-container, var(--text-primary-color));
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--entity-update-link-fill);
+    color: var(--entity-update-link-ink);
+    text-decoration: none;
+  }
+  :host(more-info-update[${marker}]) .summary a:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--entity-update-link-ink) 10%, var(--entity-update-link-fill));
+  }
+  :host(more-info-update[${marker}]) .content > hr {
+    border: 0;
+    margin: 0 0 14px;
+    height: 1px;
+    background: color-mix(in srgb, var(--entity-info-ink) 12%, transparent);
+  }
+  :host(more-info-update[${marker}]) .content > ha-markdown {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-block-end: 8px;
   }
   :host(more-info-update[${marker}]) .footer {
-    margin-inline: 0;
+    position: static;
+    flex: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0 0 22px 22px;
+    background: var(--entity-update-surface);
   }
+  :host(more-info-update[${marker}]) .actions {
+    padding: 10px var(--entity-update-inset) 12px;
+    gap: 4px 8px;
+  }
+  :host(more-info-update[${marker}][data-entity-update-notices]) .content {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  :host(more-info-update[${marker}][data-entity-update-notices]) .content > ha-markdown {
+    flex: none;
+    overflow: visible;
+  }
+  @media (min-width: 600px) and (max-height: 500px) {
+    :host(more-info-update[${marker}]:not([data-entity-update-notices])) .content:has(> ha-markdown:not(.hidden)) {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: minmax(0, 1fr);
+      column-gap: 16px;
+      padding-block-start: 10px;
+    }
+    :host(more-info-update[${marker}]:not([data-entity-update-notices])) .content:has(> ha-markdown:not(.hidden)) > hr {
+      display: none;
+    }
+    :host(more-info-update[${marker}]:not([data-entity-update-notices])) .content:has(> ha-markdown:not(.hidden)) > .summary {
+      align-self: start;
+      gap: 4px;
+      margin-block-end: 0;
+    }
+  }
+`);
+
+const updateNotesStyle = sheet(`
+  ${scope} ha-markdown-element {
+    line-height: 1.5;
+  }
+  ${scope} ha-markdown-element :is(h1, h2, h3) {
+    line-height: 1.28 !important;
+    font-weight: 600 !important;
+    letter-spacing: normal !important;
+    margin: 16px 0 6px;
+  }
+  ${scope} ha-markdown-element h1 { font-size: 20px !important; }
+  ${scope} ha-markdown-element h2 { font-size: 16px !important; }
+  ${scope} ha-markdown-element h3 { font-size: 15px !important; }
+  ${scope} ha-markdown-element > :first-child { margin-block-start: 0; }
+  ${scope} ha-markdown-element :is(ul, ol) {
+    margin: 6px 0 12px;
+    padding: 0;
+    padding-inline-start: 20px;
+  }
+  ${scope} ha-markdown-element li + li { margin-block-start: 5px; }
+  ${scope} ha-markdown-element > hr:last-of-type:last-child { display: none; }
+  ${scope} ha-markdown-element > :last-child { margin-block-end: 0; }
 `);
 
 const nativeControlStyle = sheet(`
@@ -332,6 +460,9 @@ const legacyStateStyle = sheet(`
     flex-direction: column-reverse;
     gap: 4px;
     overflow-wrap: anywhere;
+  }
+  :host(state-card-update[${marker}][data-entity-status-summary]) .state {
+    font-size: 16px;
   }
 `);
 
@@ -551,6 +682,9 @@ const mediaStyle = sheet(`
   ${scope} :is(.media-artist, .position-time) { color: var(--entity-info-muted); }
   ${scope} .main-controls:not(:has(:is(ha-button, ha-icon-button))) {
     display: none;
+  }
+  ${scope} .bottom-controls {
+    width: min(100%, 320px);
   }
   ${scope} .controls-row {
     gap: 8px;
@@ -1082,6 +1216,9 @@ function refreshLight(light) {
 
 const settingsStyle = sheet(`
   :host([${marker}]) {
+    display: flex;
+    flex-direction: column;
+    max-block-size: var(--entity-dialog-available, none);
     --entity-settings-field: var(--md-sys-color-surface-container-highest, var(--entity-info-raised));
     --entity-settings-hover: color-mix(in srgb, var(--entity-settings-field), var(--entity-info-ink) 6%);
     --entity-settings-radius: 20px;
@@ -1089,9 +1226,17 @@ const settingsStyle = sheet(`
     --entity-settings-outline: color-mix(in srgb, var(--entity-info-ink) 34%, var(--entity-settings-field));
     --entity-settings-row: color-mix(in srgb, var(--entity-info-panel), var(--entity-info-ink) 4%);
   }
+  :host([${marker}]) .form {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
   :host([${marker}]) .buttons {
-    background: var(--entity-info-panel);
-    border-color: color-mix(in srgb, var(--entity-info-ink) 14%, transparent);
+    position: static;
+    flex: none;
+    background: transparent;
+    border-block-start: 0;
+    box-shadow: none;
   }
 `);
 
@@ -1102,6 +1247,9 @@ const settingsEditorStyle = sheet(`
     --ha-row-item-padding-inline: 16px;
   }
   :host([${marker}]) > :is(ha-list-base, ha-list-item-switch, .device-area) {
+    margin-block-start: 8px;
+  }
+  :host([${marker}]) ha-alert {
     margin-block-start: 8px;
   }
   :host([${marker}]) .menu-item {
@@ -1119,6 +1267,17 @@ const settingsEditorStyle = sheet(`
   :host([${marker}]) :is(.main-entity, .device-area) > [slot="headline"] {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+`);
+
+const entityAlertStyle = sheet(`
+  :host([${marker}]) {
+    display: block;
+    min-inline-size: 0;
+    --ha-alert-padding: 10px 12px;
+  }
+  :host([${marker}]) .issue-type::after {
+    border-radius: var(--entity-settings-radius, 20px);
   }
 `);
 
@@ -1183,6 +1342,43 @@ const settingsLabelsStyle = sheet(`
 `);
 
 const componentStyles = new Map();
+const dialogScrollObservers = new WeakMap();
+
+function fitDialogScrollRegion(element, regionSelector) {
+  const region = element.shadowRoot?.querySelector(regionSelector);
+  let viewport = element;
+  while (viewport && !viewport.matches(".content.ha-scrollbar")) {
+    viewport = viewport.parentElement ?? viewport.getRootNode().host;
+  }
+  const existing = dialogScrollObservers.get(element);
+  if (!element.hasAttribute(marker) || !region || !viewport) {
+    existing?.observer.disconnect();
+    dialogScrollObservers.delete(element);
+    element.style.removeProperty("--entity-dialog-available");
+    return;
+  }
+  if (existing?.region === region && existing.viewport === viewport) return;
+  existing?.observer.disconnect();
+
+  const fit = () => {
+    const scrollTop = region.scrollTop;
+    element.style.removeProperty("--entity-dialog-available");
+    const overflow = viewport.scrollHeight - viewport.clientHeight;
+    if (overflow <= 1) return;
+    const available = element.offsetHeight - overflow;
+    const fixedContent = element.offsetHeight - region.offsetHeight;
+    // Keep room for at least two lines before falling back to native scrolling.
+    if (available - fixedContent < 48) return;
+    element.style.setProperty("--entity-dialog-available", `${available}px`);
+    region.scrollTop = scrollTop;
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(viewport);
+  observer.observe(element);
+  dialogScrollObservers.set(element, { observer, region, viewport });
+  fit();
+}
+
 const climateControlStyle = sheet(`
   :host([${marker}]) ha-state-control-climate-temperature {
     max-inline-size: 100%;
@@ -1240,6 +1436,7 @@ const nativeControls = ["button", "input_button", "input_datetime", "input_numbe
   "input_text", "number", "scene", "select", "text"];
 const nativePanels = ["automation", "calendar", "camera", "conversation", "image", "input_datetime",
   "person", "remote", "scene", "script", "siren", "sun", "timer_list", "update", "weather"];
+styleComponent("ha-alert", entityAlertStyle);
 for (const domain of nativeControls) styleComponent(`state-card-${domain}`, nativeControlStyle);
 styleComponent("state-card-toggle", nativeControlStyle);
 styleComponent("hui-tile-card", sceneTileStyle, element => {
@@ -1253,8 +1450,24 @@ for (const domain of nativePanels) {
     const hasContent = [...(element.shadowRoot?.children ?? [])].some(child => child.localName !== "style");
     element.toggleAttribute("data-entity-content-panel", themed && hasContent);
     element.toggleAttribute("data-entity-content-empty", themed && !hasContent);
+    if (domain === "update") {
+      const hasNotices = themed && Boolean(element.shadowRoot.querySelector("ha-alert"));
+      element.toggleAttribute("data-entity-update-notices", hasNotices);
+      fitDialogScrollRegion(element, hasNotices ? ".content" : ".content > ha-markdown:not(.hidden)");
+    }
   });
 }
+for (const tag of ["more-info-update", "entity-registry-settings"]) {
+  customElements.whenDefined(tag).then(Component => {
+    const disconnect = Component.prototype.disconnectedCallback;
+    Component.prototype.disconnectedCallback = function () {
+      dialogScrollObservers.get(this)?.observer.disconnect();
+      dialogScrollObservers.delete(this);
+      disconnect?.call(this);
+    };
+  });
+}
+styleComponent("ha-markdown", updateNotesStyle, undefined, ["more-info-update"]);
 
 function styleGoogleSwitch(control) {
   const themed = control.hasAttribute(marker);
@@ -1292,8 +1505,9 @@ for (const [tag, styles] of [
   ["light-color-temp-picker", lightTemperatureStyle],
   ["ha-more-info-favorites", favoriteStyle],
 ]) styleComponent(tag, styles);
+styleComponent("entity-registry-settings", settingsStyle,
+  element => fitDialogScrollRegion(element, ".form"), ["ha-more-info-settings"]);
 for (const [tag, styles] of [
-  ["entity-registry-settings", settingsStyle],
   ["entity-registry-settings-editor", settingsEditorStyle],
   ["ha-picker-field", settingsPickerStyle],
   ["ha-labels-picker", settingsLabelsStyle],
