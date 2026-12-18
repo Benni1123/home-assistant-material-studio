@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from .preferences import register_preferences
 
 ASSET_URL = "/material_you_design_assets"
-BOOTSTRAP_URL = f"{ASSET_URL}/bootstrap.js?v=11"
+BOOTSTRAP_URL = f"{ASSET_URL}/bootstrap.js?v=12"
 PANEL_PATH = "material-you-design"
 
 

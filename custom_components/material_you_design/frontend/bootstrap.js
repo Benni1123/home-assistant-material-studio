@@ -39,7 +39,7 @@ async function applyPreferences(preferences, hass) {
     root.toggleAttribute("data-material-design-native", enabled.includes(feature));
   };
   const imports = [
-    import("./material-you-light-grid.js?v=13"),
+    import("./material-you-light-grid.js?v=17"),
     import("./material-you-outlet-board.js?v=14"),
     import("./dashboard-accordion-card.js?v=5"),
     import("./thermostat-card.js"),

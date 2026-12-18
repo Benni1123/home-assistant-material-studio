@@ -45,7 +45,14 @@ tileStyle.replaceSync(`
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  :host(.dragging) ha-tile-info > [slot="secondary"]:not(.brightness-preview) { display: none; }
+  :host(:is(.dragging, .classic-dimming)) ha-tile-info > [slot="secondary"]:not(.brightness-preview) { display: none; }
+  :host(.classic-dimming:not(.active)) ha-tile-icon {
+    --tile-icon-color: var(--studio-brightness-preview-color);
+  }
+  :host(.classic-dimming:not(.active)) ha-tile-icon > ha-state-icon,
+  :host(.classic-dimming:not(.active)) ha-tile-icon > ha-icon {
+    color: var(--studio-brightness-preview-color);
+  }
   :host(.google-home) ha-tile-icon {
     --tile-icon-color: var(--google-home-light-ink, var(--md-sys-color-on-surface, var(--primary-text-color)));
     --mdc-icon-size: 24px;
@@ -131,6 +138,15 @@ sliderStyle.replaceSync(`
   :host([data-material-you-google-home][data-brightness-dragging])
   #slider[aria-valuenow="0"] .slider-track-bar { visibility: hidden; }
   :host([data-material-you-dimmer-off]) .slider-track-bar { visibility: hidden; }
+  :host([data-material-you-dimmer-off]:not([data-material-you-google-home]))
+  .pressed #slider .slider-track-bar {
+    visibility: visible;
+    background: var(--studio-brightness-preview-color);
+    transition: none;
+  }
+  :host([data-material-you-dimmer-off]:not([data-material-you-google-home]))
+  .pressed #slider .slider-track-background { background: var(--studio-brightness-preview-color); }
+  :host(:not([data-material-you-google-home])) .tooltip { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     #slider .slider-track-bar {
       transition: transform 180ms ease-in-out, clip-path 180ms ease-in-out,
@@ -368,6 +384,7 @@ class MaterialYouLightGrid extends HTMLElement {
           );
         }, { capture: true });
         if (dimmable && googleHome) this.bindBrightnessDrag(element);
+        else if (dimmable && styled) this.bindClassicBrightnessPreview(element);
         if (styled && dimmable && !active) element.classList.add("preparing-dimmer");
         tile?.root.remove();
         const controls = this.createLightControls(item, element, color, temperature, whiteChannel);
@@ -388,6 +405,12 @@ class MaterialYouLightGrid extends HTMLElement {
       }
       const { element } = tile;
       element.classList.toggle("google-home-white", warmWhite);
+      if (styled && dimmable && !googleHome) {
+        const rgb = state?.attributes.rgb_color;
+        element.style.setProperty("--studio-brightness-preview-color",
+          (color || temperature) && rgb?.length === 3 ? `rgb(${rgb.join(", ")})`
+            : "var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color)))");
+      }
       if (googleHome) {
         const rgb = state?.attributes.rgb_color;
         const color = !warmWhite && rgb?.length === 3 ? `rgb(${rgb.join(", ")})` : "#ffe082";
@@ -491,6 +514,31 @@ class MaterialYouLightGrid extends HTMLElement {
       ?.querySelector("hui-card-feature")?.shadowRoot
       ?.querySelector("hui-light-brightness-card-feature")?.shadowRoot
       ?.querySelector("ha-control-slider");
+  }
+
+  bindClassicBrightnessPreview(tile) {
+    let preview;
+    tile.addEventListener("slider-moved", event => {
+      const { value } = event.detail;
+      if (value === undefined) {
+        preview?.remove();
+        preview = undefined;
+        tile.classList.remove("classic-dimming");
+        return;
+      }
+      if (!preview?.isConnected) {
+        const info = tile.shadowRoot?.querySelector("ha-tile-info");
+        if (!info) return;
+        preview = document.createElement("span");
+        preview.slot = "secondary";
+        preview.className = "brightness-preview";
+        info.append(preview);
+        tile.classList.add("classic-dimming");
+      }
+      const state = tile.classList.contains("active") ? "on" : "off";
+      const status = this._hass.localize(`component.light.entity_component._.state.${state}`);
+      preview.textContent = `${status} · ${value} %`;
+    });
   }
 
   bindBrightnessDrag(tile) {
