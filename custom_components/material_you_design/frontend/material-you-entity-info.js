@@ -77,7 +77,7 @@ dialogStyle.replaceSync(`
     scrollbar-gutter: stable both-edges;
   }
   @media (width > 450px) and (height > 500px) {
-    :host([${marker}]) ha-adaptive-dialog:has(ha-more-info-history-and-logbook, ha-more-info-info[data-entity-numeric-summary]) {
+    :host([${marker}]) ha-adaptive-dialog {
       --vertical-align-dialog: center;
       --dialog-surface-margin-top: auto;
       --ha-dialog-max-height: calc(100svh - 48px - var(--safe-area-inset-y, 0px));
@@ -101,20 +101,28 @@ const sheet = rules => {
 };
 
 const infoStyle = sheet(`
-  :host([${marker}][data-entity-text-summary]) .content {
+  :host([${marker}]:is([data-entity-status-summary], [data-entity-native-control])) .content {
     gap: 10px;
     padding: 8px clamp(12px, 3vw, 22px) 20px;
   }
-  :host([${marker}][data-entity-text-summary]) .content > :is(state-card-content, ha-more-info-history, ha-more-info-logbook) {
+  :host([${marker}][data-entity-status-summary]) .content > :is(ha-more-info-history, ha-more-info-logbook) {
     box-sizing: border-box;
     background: var(--md-sys-color-surface-container, var(--entity-info-raised));
     border-radius: 22px;
+    margin-block-end: 0;
+  }
+  :host([${marker}]:is([data-entity-status-summary], [data-entity-native-control], [data-entity-numeric-summary])) .content > state-card-content {
+    box-sizing: border-box;
+    background: var(--md-sys-color-surface-container-highest, var(--entity-info-raised));
+    border-radius: 22px;
+    margin-block-end: 0;
+    padding: 16px;
   }
   :host([${marker}][data-entity-numeric-summary]) .content {
     gap: 10px;
     padding: 8px clamp(12px, 3vw, 22px) 20px;
   }
-  :host([${marker}][data-entity-numeric-summary]) .content > :is(state-card-content, ha-more-info-history) {
+  :host([${marker}][data-entity-numeric-summary]) .content > ha-more-info-history {
     box-sizing: border-box;
     background: var(--md-sys-color-surface-container-highest, var(--entity-info-raised));
     border-radius: 22px;
@@ -130,6 +138,9 @@ const infoStyle = sheet(`
     padding: 16px;
   }
   ${scope} .content > :is(ha-more-info-history, ha-more-info-logbook) {
+    background: var(--md-sys-color-surface-container, var(--entity-info-raised));
+    border-radius: 22px;
+    margin-block-end: 0;
     padding-block: 12px;
   }
   ${scope} .content > more-info-content {
@@ -156,14 +167,100 @@ const contentStyle = sheet(`
     background: transparent;
     padding: 18px 0 24px;
   }
+  ${scope} > [data-entity-content-panel] {
+    display: block;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    background: var(--md-sys-color-surface-container, var(--entity-info-raised));
+    border-radius: 22px;
+    padding: clamp(10px, 3vw, 16px);
+  }
+  ${scope} > :is(more-info-camera, more-info-image, more-info-person)[data-entity-content-panel] {
+    padding: 6px;
+  }
+  ${scope} > :is([data-entity-content-empty], more-info-scene:not([data-entity-content-panel])) {
+    display: none;
+  }
+`);
+
+const nativeContentStyle = sheet(`
+  ${scope} {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    --ha-button-border-radius: 999px;
+    --ha-card-border-radius: 16px;
+  }
+  ${scope} > :is(ha-camera-player, img, ha-map) {
+    display: block;
+    max-inline-size: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  ${scope} hr { border-color: color-mix(in srgb, var(--entity-info-ink) 14%, transparent); }
+  ${scope} :is(.header, .actions, .footer) { gap: 8px; }
+  :host(more-info-weather[${marker}]) :is(.section, .forecast),
+  :host(more-info-calendar[${marker}]) .header {
+    border-radius: 16px;
+    background: var(--entity-info-raised);
+    padding: 8px;
+  }
+  :host(more-info-update[${marker}]) .content {
+    border-radius: 16px;
+    background: var(--entity-info-raised);
+    padding: 8px;
+  }
+  :host(more-info-update[${marker}]) .footer {
+    margin-inline: 0;
+  }
+`);
+
+const nativeControlStyle = sheet(`
+  ${scope} {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    --ha-button-border-radius: 999px;
+    --ha-input-border-radius: 16px;
+  }
+  ${scope} :is(ha-input, ha-control-select-menu, ha-slider) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  ${scope} > .horizontal.layout { gap: 10px; }
+  ${scope} .flex { min-inline-size: 0; }
+  :host(state-card-scene[${marker}]) > .layout {
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  :host(state-card-scene[${marker}]) ha-button {
+    padding-inline: 8px;
+    border-radius: 999px;
+    background: var(--md-sys-color-primary-container, var(--entity-info-accent));
+    color: var(--md-sys-color-on-primary-container, var(--text-primary-color));
+    --ha-color-text-primary: currentColor;
+  }
+`);
+
+const sceneTileStyle = sheet(`
+  :host([data-entity-scene-tile]) ha-card {
+    --tile-border-radius: 22px;
+    border-radius: 22px;
+    background: var(--md-sys-color-surface-container, var(--entity-info-raised));
+  }
+  :host([data-entity-scene-tile]) ha-tile-container:has(ha-tile-icon[data-domain="light"]:is([data-state="off"], [data-state="unavailable"], [data-state="unknown"])) hui-card-features {
+    display: none;
+  }
 `);
 
 const stateStyle = sheet(`
-  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-status-summary])) {
     justify-content: center;
     text-align: center;
   }
-  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) :is(.name, state-badge) {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-status-summary])) .info {
+    margin-inline: 0;
+    text-align: center;
+  }
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-status-summary])) :is(.name, state-badge) {
     display: none;
   }
   :host([${marker}][data-entity-numeric-summary]) .time-ago {
@@ -195,15 +292,23 @@ const stateStyle = sheet(`
 `);
 
 const legacyStateStyle = sheet(`
-  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-text-summary])) .layout {
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-status-summary])) .layout {
     flex-direction: column-reverse;
     align-items: center;
     gap: 2px;
   }
+  :host([${marker}]:is([data-entity-numeric-summary], [data-entity-status-summary])) :is(.state, .container) {
+    margin-inline: 0;
+  }
   :host([${marker}][data-entity-numeric-summary]) .state {
+    margin-inline: 0;
     text-align: center;
     font-size: clamp(24px, 6vw, 34px);
     max-width: 100%;
+  }
+  ${scope} .zone-count-unit {
+    color: var(--entity-info-muted);
+    font-size: 0.6em;
   }
   ${scope} .state {
     color: var(--entity-info-ink);
@@ -212,11 +317,21 @@ const legacyStateStyle = sheet(`
     text-align: end;
     overflow-wrap: anywhere;
   }
-  :host([${marker}][data-entity-text-summary]) .state {
+  :host([${marker}][data-entity-status-summary]) :is(.state, .container) {
     max-width: 100%;
     font-size: clamp(18px, 4vw, 24px);
     text-align: center;
     text-wrap: balance;
+  }
+  :host([${marker}][data-entity-status-summary]) .event_type {
+    color: var(--entity-info-muted);
+    font-size: 14px;
+  }
+  :host([${marker}][data-entity-status-summary]) .container {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
+    overflow-wrap: anywhere;
   }
 `);
 
@@ -664,28 +779,55 @@ function materialTheme(dialog) {
   return Boolean(dialog?.hass);
 }
 
-function numericSensor(state) {
-  return Boolean(state?.entity_id?.startsWith("sensor.") &&
-    (state.attributes?.state_class || state.attributes?.unit_of_measurement) &&
+function numericSummary(state) {
+  const domain = state?.entity_id?.split(".")[0];
+  const numeric = domain === "zone" || (domain === "sensor" &&
+    (state.attributes?.state_class || state.attributes?.unit_of_measurement));
+  return Boolean(numeric &&
     (Number.isFinite(Number(state.state)) || ["unknown", "unavailable"].includes(state.state)));
 }
 
-function updateSensorSummary(element) {
+const statusSummaryDomains = new Set([
+  "ai_task", "assist_satellite", "binary_sensor", "calendar", "device_tracker", "event",
+  "image", "notify", "person", "scene", "sensor", "stt", "sun", "tag", "timer_list", "todo", "tts", "update",
+]);
+
+function updateEntitySummary(element) {
   const state = element.localName === "state-info"
     ? element.getRootNode().host?.stateObj
     : element.stateObj ?? element.hass?.states[element.entityId];
-  element.toggleAttribute("data-entity-numeric-summary", numericSensor(state));
-  element.toggleAttribute("data-entity-text-summary", Boolean(
-    state?.entity_id?.startsWith("sensor.") && !state.attributes?.unit_of_measurement &&
-    !state.attributes?.state_class && !["date", "timestamp"].includes(state.attributes?.device_class) &&
-    state.state && !Number.isFinite(Number(state.state))
-  ));
+  const numeric = numericSummary(state);
+  element.toggleAttribute("data-entity-numeric-summary", numeric);
+  element.toggleAttribute("data-entity-status-summary",
+    !numeric && statusSummaryDomains.has(state?.entity_id?.split(".")[0]));
 }
 
-function compactTimeline(chart) {
-  if (dedicatedHistory(chart)) return true;
-  for (let host = chart; host; host = host.getRootNode().host) {
-    if (host.matches(`ha-more-info-info[${marker}][data-entity-text-summary]`)) return true;
+function updateLegacySummary(element) {
+  updateEntitySummary(element);
+  const value = element.shadowRoot?.querySelector(".state");
+  if (!value) return;
+  let unit = value.querySelector(".zone-count-unit");
+  const state = element.stateObj;
+  if (!element.hasAttribute(marker) || !state?.entity_id.startsWith("zone.") || !/^\d+$/.test(state.state)) {
+    unit?.remove();
+    return;
+  }
+  if (!unit) {
+    unit = document.createElement("span");
+    unit.className = "zone-count-unit";
+    value.append(unit);
+  }
+  const hass = entityDialogFor(element)?.hass;
+  const german = (hass?.locale?.language ?? hass?.language ?? "").startsWith("de");
+  const singular = Number(state.state) === 1;
+  const label = german ? (singular ? "Person" : "Personen") : (singular ? "person" : "people");
+  unit.textContent = `\u00a0${label}`;
+}
+
+function compactHistory(element) {
+  if (dedicatedHistory(element)) return true;
+  for (let host = element; host; host = host.getRootNode().host) {
+    if (host.matches(`ha-more-info-info[${marker}]`)) return true;
   }
   return false;
 }
@@ -707,16 +849,23 @@ function compactSegment(renderItem, colors, args) {
   const rectangle = item?.type === "group" ? item.children[0] : item;
   if (rectangle?.type !== "rect") return item;
   const { x, y, width, height } = rectangle.shape;
-  const gap = width > 5 ? 2 : 0;
+  const nativeColor = args[1].value(4);
+  const axis = args[0].coordSys;
+  const shortEvent = axis && width < 3 && nativeColor !== "#484a4e" && nativeColor !== "transparent";
+  const markerWidth = shortEvent ? Math.min(3, axis.width) : width;
+  const start = shortEvent
+    ? Math.max(axis.x, Math.min(x + (width - markerWidth) / 2, axis.x + axis.width - markerWidth))
+    : x;
   return {
     ...rectangle,
+    z2: shortEvent ? (rectangle.z2 ?? 0) + 1 : rectangle.z2,
     style: { ...rectangle.style, fill: colors.get(args[1].value(3)) ?? rectangle.style.fill },
     shape: {
-      x: x + gap / 2,
-      y: y + height * 0.15,
-      width: width - gap,
-      height: height * 0.7,
-      r: Math.min(7, (width - gap) / 2),
+      x: start,
+      y: y + height * 0.2,
+      width: markerWidth,
+      height: height * 0.6,
+      r: Math.min(3, markerWidth / 2),
     },
   };
 }
@@ -726,7 +875,7 @@ customElements.whenDefined("state-history-chart-timeline").then(Chart => {
   if (typeof generate !== "function") return;
   Chart.prototype._generateData = function (...args) {
     generate.apply(this, args);
-    const themed = compactTimeline(this);
+    const themed = compactHistory(this);
     timelineThemes.set(this, themed);
     timelineLegends.delete(this);
     const series = this._chartData;
@@ -855,7 +1004,7 @@ customElements.whenDefined("ha-chart-base").then(Chart => {
 });
 
 function updateTimeline(chart) {
-  const themed = compactTimeline(chart);
+  const themed = compactHistory(chart);
   if (timelineThemes.get(chart) !== themed && chart._chartData) {
     timelineThemes.set(chart, themed);
     chart.requestUpdate("data");
@@ -889,7 +1038,7 @@ function adoptStyle(shadow, styles) {
 }
 
 function updateLogbookPreview(panel) {
-  const themed = dedicatedHistory(panel);
+  const themed = compactHistory(panel);
   panel.toggleAttribute("data-entity-history-preview", themed);
   const logbook = panel.shadowRoot?.querySelector("ha-logbook");
   if (logbook) logbook.maxEntries = themed ? 6 : 100;
@@ -974,6 +1123,16 @@ const settingsEditorStyle = sheet(`
 `);
 
 const settingsInputStyle = sheet(`
+  :host([data-entity-info-in-content]) wa-input::part(base) {
+    background: var(--entity-info-raised);
+    border-radius: 16px;
+  }
+  :host([data-entity-info-in-content]) wa-input::part(base)::after {
+    content: none;
+  }
+  :host([data-entity-info-in-content]:focus-within) wa-input:not(.invalid)::part(base) {
+    box-shadow: inset 0 0 0 2px var(--entity-info-accent);
+  }
   :host([${marker}][appearance="material"]) wa-input::part(base) {
     background: var(--entity-settings-field);
     border-radius: var(--entity-settings-radius);
@@ -1048,13 +1207,17 @@ function styleComponent(tag, sheet, update, ancestor) {
           parents.add(host.localName);
         }
       }
-      const styled = themed && (!ancestor || parents.has(ancestor));
+      const styled = themed && (!ancestor || ancestor.some(tagName => parents.has(tagName)));
       element.toggleAttribute(marker, styled);
       if (styled) adoptStyle(element.shadowRoot, sheet);
       element.toggleAttribute("data-entity-info-in-google-switch",
         parents.has("more-info-switch") || parents.has("more-info-input_boolean"));
       element.toggleAttribute("data-entity-info-in-light", parents.has("more-info-light"));
       element.toggleAttribute("data-entity-info-in-brightness", parents.has("ha-state-control-light-brightness"));
+      if (tag === "ha-input") {
+        element.toggleAttribute("data-entity-info-in-content",
+          styled && !parents.has("ha-more-info-settings"));
+      }
       if (tag === "ha-control-slider") {
         element.toggleAttribute("data-entity-info-in-light-temperature", parents.has("light-color-temp-picker"));
       }
@@ -1070,6 +1233,26 @@ function styleComponent(tag, sheet, update, ancestor) {
     visitDialog(dialog?.shadowRoot, element => {
       if (element.localName === tag) applyStyle(element);
     });
+  });
+}
+
+const nativeControls = ["button", "input_button", "input_datetime", "input_number", "input_select",
+  "input_text", "number", "scene", "select", "text"];
+const nativePanels = ["automation", "calendar", "camera", "conversation", "image", "input_datetime",
+  "person", "remote", "scene", "script", "siren", "sun", "timer_list", "update", "weather"];
+for (const domain of nativeControls) styleComponent(`state-card-${domain}`, nativeControlStyle);
+styleComponent("state-card-toggle", nativeControlStyle);
+styleComponent("hui-tile-card", sceneTileStyle, element => {
+  const dialog = entityDialogFor(element);
+  element.toggleAttribute("data-entity-scene-tile", element.hasAttribute(marker) &&
+    dialog?.shadowRoot?.querySelector("ha-more-info-info")?.entityId?.startsWith("scene."));
+}, ["more-info-content"]);
+for (const domain of nativePanels) {
+  styleComponent(`more-info-${domain}`, nativeContentStyle, element => {
+    const themed = element.hasAttribute(marker);
+    const hasContent = [...(element.shadowRoot?.children ?? [])].some(child => child.localName !== "style");
+    element.toggleAttribute("data-entity-content-panel", themed && hasContent);
+    element.toggleAttribute("data-entity-content-empty", themed && !hasContent);
   });
 }
 
@@ -1112,16 +1295,22 @@ for (const [tag, styles] of [
 for (const [tag, styles] of [
   ["entity-registry-settings", settingsStyle],
   ["entity-registry-settings-editor", settingsEditorStyle],
-  ["ha-input", settingsInputStyle],
   ["ha-picker-field", settingsPickerStyle],
   ["ha-labels-picker", settingsLabelsStyle],
-]) styleComponent(tag, styles, undefined, "ha-more-info-settings");
+]) styleComponent(tag, styles, undefined, ["ha-more-info-settings"]);
+styleComponent("ha-input", settingsInputStyle, undefined,
+  ["ha-more-info-settings", "state-card-content", "more-info-content"]);
 styleComponent("ha-more-info-info", infoStyle, element => {
-  updateSensorSummary(element);
+  updateEntitySummary(element);
+  const domain = element.entityId?.split(".")[0];
+  element.toggleAttribute("data-entity-native-control",
+    nativeControls.includes(domain) || domain === "automation" || domain === "remote");
   element.toggleAttribute("data-entity-update", element.entityId?.startsWith("update.") ?? false);
 });
-styleComponent("state-info", stateStyle, updateSensorSummary);
-styleComponent("state-card-display", legacyStateStyle, updateSensorSummary);
+styleComponent("state-info", stateStyle, updateEntitySummary);
+styleComponent("state-card-display", legacyStateStyle, updateLegacySummary);
+styleComponent("state-card-event", legacyStateStyle, updateEntitySummary);
+styleComponent("state-card-update", legacyStateStyle, updateEntitySummary);
 styleComponent("ha-more-info-logbook", historyStyle, panel => {
   adoptStyle(panel.shadowRoot, logbookPreviewStyle);
   updateLogbookPreview(panel);

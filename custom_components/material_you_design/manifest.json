@@ -8,5 +8,5 @@
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Benni1123/home-assistant-material-studio/issues",
-  "version": "0.1.12"
+  "version": "0.1.13"
 }

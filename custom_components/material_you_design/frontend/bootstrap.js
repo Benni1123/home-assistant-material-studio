@@ -3,7 +3,7 @@ import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js?v=2";
 
 const pageFeatures = { logbook: "activity", history: "history", energy: "energy" };
 const modules = {
-  entities: () => import("./material-you-entity-info.js?v=14"),
+  entities: () => import("./material-you-entity-info.js?v=23"),
   climate: () => import("./material-you-climate-dialog.js?v=2"),
   menus: () => import("./material-you-menu-surfaces.js"),
   palette: () => import("./material-you-vivid-palette.js?v=31"),
@@ -40,7 +40,7 @@ async function applyPreferences(preferences, hass) {
   };
   const imports = [
     import("./material-you-light-grid.js?v=17"),
-    import("./material-you-outlet-board.js?v=14"),
+    import("./material-you-outlet-board.js?v=15"),
     import("./dashboard-accordion-card.js?v=5"),
     import("./thermostat-card.js"),
     ...enabled.filter(key => modules[key]).map(key => modules[key]()),

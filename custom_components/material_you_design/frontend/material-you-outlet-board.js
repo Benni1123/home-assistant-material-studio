@@ -482,7 +482,7 @@ class MaterialYouOutletBoard extends HTMLElement {
 
 function createOriginalOutletBoard(config, hass, helpers) {
   const t = message => translate(hass, message);
-  if (!Array.isArray(config.groups)) throw new Error(t("Steckdosengruppen fehlen."));
+  if (!Array.isArray(config.groups) && !Array.isArray(config.outlets)) throw new Error(t("Steckdosengruppen fehlen."));
   const board = document.createElement("div");
   const shadow = board.attachShadow({ mode: "open" });
   shadow.innerHTML = `<style>

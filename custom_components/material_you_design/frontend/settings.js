@@ -1,5 +1,5 @@
 import { cardFeatures, features, readProfiles, writePreferences } from "./preferences.js?v=9";
-import { translate } from "./i18n.js?v=21";
+import { translate } from "./i18n.js?v=22";
 import { materialButtonStyles } from "./material-you-buttons.js";
 import { darkSurfaces, validSurfaceColor } from "./dark-surfaces.js?v=2";
 import { defaultTemperatureRange, defaultCurveColors, supportsCurve, validCurveColors,
@@ -279,8 +279,8 @@ class MaterialYouDesignSettings extends HTMLElement {
            ${section("Design und Farben", "Theme, Akzent und dunkle Flächen", "palette-outline", `
              ${switches(["palette", "nativeDark"], t)}
               <div id="appearance"></div>
-             <label><span>${t("Hintergrundverläufe ausblenden")}<small>${t("Zeigt Entitäten-Dialoge, Verlauf, Energie und die Steckdosenübersicht ohne Hintergrundverlauf. Die Kurvenfarben bleiben erhalten.")}</small></span>
-               <input type="checkbox" role="switch" name="hideBackgroundGradients"></label>
+              <label><span>${t("Hintergrundverläufe aktivieren")}<small>${t("Zeigt Hintergrundverläufe in Entitäten-Dialogen, Verlauf, Energie und der Steckdosenübersicht. Die Kurvenfarben bleiben erhalten.")}</small></span>
+                <input type="checkbox" role="switch" name="backgroundGradients"></label>
              <label><span>${t("Eigener Akzent")}<small>${t("Optional für kräftige Farben")}</small></span>
                <span><input type="checkbox" name="useAccent" aria-label="${t("Eigenen Akzent verwenden")}">
                <input type="color" name="accent" aria-label="${t("Akzentfarbe")}"></span></label>
@@ -494,7 +494,7 @@ class MaterialYouDesignSettings extends HTMLElement {
        all.addEventListener("change", updateSwipeOptions);
        field("dashboardSwipe").addEventListener("change", updateSwipeOptions);
        updateSwipeOptions();
-       field("hideBackgroundGradients").checked = (current.backgroundGradients ?? current.entityChartTint) === false;
+        field("backgroundGradients").checked = (current.backgroundGradients ?? current.entityChartTint) !== false;
       fillCurve(temperatureFields, validTemperatureRange(current.temperatureRange)
         ? current.temperatureRange : defaultTemperatureRange);
       const refreshRangeFields = () => {
@@ -574,7 +574,7 @@ class MaterialYouDesignSettings extends HTMLElement {
         selected.swipeDashboards = swipeChoices.slice(1).filter(input => input.checked).map(input => input.value);
       }
       selected.enabled = field("enabled").checked;
-      selected.backgroundGradients = !field("hideBackgroundGradients").checked;
+      selected.backgroundGradients = field("backgroundGradients").checked;
       const showError = (error, message) => {
         search.value = "";
         refreshRules();
